@@ -90,7 +90,7 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
   <div id="bk" class="banner hidden">مرّ أكثر من أسبوع على آخر نسخة احتياطية. <button id="bkNow" style="margin-top:8px">احفظ نسخة احتياطية الآن</button></div>
 
   <div id="home">
-    <div class="tabs"><button id="tabSearch">بحث</button><button class="sec" id="tabToday">متابعات اليوم</button><button class="sec" id="tabStats">إحصائيات</button></div>
+    <div class="tabs"><button id="tabSearch">بحث</button><button class="sec" id="tabToday">التذكيرات</button><button class="sec" id="tabStats">إحصائيات</button></div>
     <div class="chips" id="chips"></div>
 
     <div id="vSearch">
@@ -110,6 +110,7 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
     </div>
 
     <div id="vToday" class="hidden">
+      <div class="card" id="remHead"></div>
       <div id="todayList"></div>
     </div>
     <div id="vStats" class="hidden"><div class="card" id="stats"></div></div>
@@ -184,6 +185,8 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
     <div class="card" id="profBox"></div>
     <h2>المعدلات الطبيعية (تعدّل حسب رأيك)</h2>
     <div class="card" id="rangeBox"></div>
+    <h2>التنبيه اليومي</h2>
+    <div class="card" id="notifBox"></div>
     <h2>القوالب</h2>
     <div class="card" id="tplBox"></div>
   </div>
@@ -222,8 +225,9 @@ const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 const DAY=864e5;
 const DEF_RANGES={'HbA1c':[4,5.7],'سكر صائم':[70,100],'سكر عشوائي':[70,140],'الضغط الانقباضي':[90,130],'الضغط الانبساطي':[60,85],'كرياتينين':[0.6,1.3],'كوليسترول':[0,200]};
 const DEF_TPL=[{name:'تعليمات عامة',text:'الإكثار من السوائل والراحة، وتجنب الأكل الدسم.'},{name:'متابعة',text:'العودة للمتابعة بعد أسبوعين أو قبل ذلك عند الحاجة.'}];
-let ranges=DEF_RANGES,templates=DEF_TPL;
-async function loadCfg(){ranges=(await getMeta('ranges'))||DEF_RANGES;templates=(await getMeta('templates'))||DEF_TPL}
+const DEF_REM='أهلاً {name}، تذكير بموعد المتابعة يوم {date} في {clinic}. مع تمنياتنا بالسلامة.';
+let ranges=DEF_RANGES,templates=DEF_TPL,remTpl=DEF_REM,remSent={};
+async function loadCfg(){ranges=(await getMeta('ranges'))||DEF_RANGES;templates=(await getMeta('templates'))||DEF_TPL;remTpl=(await getMeta('remTpl'))||DEF_REM;remSent=(await getMeta('remSent'))||{}}
 const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const x=new Date(y,m-1,d+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const stOf=(n,v)=>{const r=ranges[n];return !r?0:v<r[0]?-1:v>r[1]?1:0};
 const distOf=(n,v)=>{const r=ranges[n];return !r?0:v<r[0]?r[0]-v:v>r[1]?v-r[1]:0};
@@ -260,7 +264,7 @@ $('sGo').onclick=async()=>{
 $('resetAll').onclick=async e=>{e.preventDefault();if(!confirm('إعادة الضبط تمسح كل البيانات من هذا الجهاز نهائياً. هل عملت نسخة احتياطية؟ متابعة؟'))return;if(!confirm('تأكيد أخير: مسح كل شيء؟'))return;db.close();indexedDB.deleteDatabase(DB).onsuccess=()=>location.reload()};
 async function enter(){$('lock').classList.add('hidden');$('app').classList.remove('hidden');
   if(!await getMeta('installed'))await setMeta('installed',Date.now());
-  await loadCfg();await seed();await checkBackup();buildChips();showHome()}
+  await loadCfg();try{const nv=await getMeta('notif');if(nv)applyNotif(nv)}catch(e){}await seed();await checkBackup();buildChips();showHome()}
 
 // ---------- dummy data (fake) ----------
 async function seed(){
@@ -281,9 +285,9 @@ function waNum(ph){let d=String(ph||'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-16
   else if(/^1\d{9}$/.test(d))d='20'+d;
   return d.length>=11?d:''}
 function waLink(ph,text){const n=waNum(ph);if(!n)return '';return 'https://wa.me/'+n+(text?'?text='+encodeURIComponent(text):'')}
-function remindText(p){const n='أهلاً '+String(p.name).replace(/\s*\(تجريبي\)/,''),c=' في '+(P.clinic||'العيادة')+' - '+P.name+((p.clinic&&!(P.clinic||'').includes(p.clinic))?'، فرع '+p.clinic:'');
-  if(p.follow&&p.follow<todayStr())return n+'، كان موعد متابعتك يوم '+p.follow+c+'. برجاء التواصل معنا لتحديد موعد جديد. مع تمنياتنا بالسلامة.';
-  return n+'، تذكير بموعد المتابعة'+(p.follow?' يوم '+p.follow:'')+c+'. مع تمنياتنا بالسلامة.'}
+function remindText(p){const nm=String(p.name).replace(/\s*\(تجريبي\)/,''),cl=(P.clinic||'العيادة')+((p.clinic&&!(P.clinic||'').includes(p.clinic))?'، فرع '+p.clinic:'');
+  return remTpl.split('{name}').join(nm).split('{date}').join(p.follow||'').split('{clinic}').join(cl)}
+function openExt(url){if(window.Android&&Android.openUrl)Android.openUrl(url);else window.open(url,'_blank')}
 function waBtn(p,label){const l=waLink(p.phone,remindText(p));return l?`<a class="wa" href="${l}" target="_blank" rel="noopener">${label||'واتساب 💬'}</a>`:'<span class="muted">لا يوجد رقم صالح</span>'}
 
 // ---------- home ----------
@@ -301,7 +305,7 @@ $('tabSearch').onclick=()=>setView('search');$('tabToday').onclick=()=>setView('
 async function renderHome(){
   const pts=(await all('patients')).filter(p=>!clinic||p.clinic===clinic);
   const t=todayStr();const due=pts.filter(p=>p.follow&&p.follow<=t).sort((a,b)=>a.follow.localeCompare(b.follow));
-  $('tabToday').textContent='متابعات اليوم'+(due.length?' ('+due.length+')':'');
+  const dueN=pts.filter(p=>p.follow&&p.follow<=addDays(t,1)).length;$('tabToday').textContent='التذكيرات'+(dueN?' ('+dueN+')':'');
   if(view==='search'){
     const q=norm($('search').value);
     const r=pts.filter(p=>!q||norm(p.name).includes(q)||(p.phone||'').includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
@@ -315,8 +319,23 @@ async function renderHome(){
     const row=(a,b,c)=>`<div class="stat"><span>${a}</span><b class="${c||''}">${b}</b></div>`;
     $('stats').innerHTML=row('عدد المرضى',pts.length)+row('متابعات اليوم',due.filter(p=>p.follow===t).length)+row('متابعات متأخرة',due.filter(p=>p.follow<t).length,due.some(p=>p.follow<t)?'warn':'')+row('متابعات الأسبوع القادم',week)+row('ملاحظات كشف هذا الشهر',vis)+row('مرضى بقيم خارج المعدل',ab,ab?'warn':'')+(clinic||CLINICS.length<2?'':CLINICS.map(c=>row('فرع '+c,pts.filter(p=>p.clinic===c).length)).join(''));
   }else{
-    $('todayList').innerHTML=due.map(p=>`<div class="card"><div class="row"><b class="grow pt2" data-id="${p.id}" style="cursor:pointer">${esc(p.name)}</b>${waBtn(p,'ذكّره 💬')}</div>
-      <div class="muted ${p.follow<t?'late':''}">${p.follow<t?'متأخر · ':'اليوم · '}${esc(p.follow)} · ${esc(p.clinic||'')} · ${esc(p.phone||'')}</div></div>`).join('')||'<p class="muted">لا توجد متابعات اليوم</p>';
+    const tm=addDays(t,1);const rem=pts.filter(p=>p.follow&&p.follow<=tm).sort((a,b)=>a.follow.localeCompare(b.follow));
+    const okp=p=>!!waNum(p.phone),sentToday=p=>remSent[p.id]===t;
+    $('remHead').innerHTML=`<b>رسالة التذكير</b><textarea id="remTxt" rows="3">${esc(remTpl)}</textarea><div class="muted">المتغيرات: {name} الاسم · {date} موعد المتابعة · {clinic} العيادة</div>
+      <p class="row"><button class="sec" id="remSave">حفظ الرسالة</button><button class="sec" id="remReset">الرسالة الافتراضية</button></p>
+      <p class="row"><button id="remAll">إرسال الكل عبر واتساب</button><span class="muted" id="remMsg"></span></p>
+      <p class="muted">واتساب يفتح رسالة جاهزة لكل مريض وأنت تضغط "إرسال" فيه. الإرسال التلقائي بدون ضغط يحتاج خدمة واتساب API وسيرفر، والتطبيق بدون إنترنت لا يملكها.</p>`;
+    $('remSave').onclick=async()=>{remTpl=$('remTxt').value.trim()||DEF_REM;await setMeta('remTpl',remTpl);$('remMsg').textContent='تم الحفظ';renderHome()};
+    $('remReset').onclick=async()=>{remTpl=DEF_REM;await setMeta('remTpl',remTpl);renderHome()};
+    $('todayList').innerHTML=rem.map(p=>`<div class="card"><div class="row"><input type="checkbox" class="rk" data-id="${p.id}" ${okp(p)&&!sentToday(p)?'checked':''} ${okp(p)?'':'disabled'} style="width:22px;height:22px"><b class="grow pt2" data-id="${p.id}" style="cursor:pointer">${esc(p.name)}</b>${waBtn(p,'ذكّره 💬')}</div>
+      <div class="muted ${p.follow<t?'late':''}">${p.follow<t?'متأخر · ':p.follow===t?'اليوم · ':'بكرة · '}${esc(p.follow)} · ${esc(p.clinic||'')} · ${esc(p.phone||'')}${sentToday(p)?' · <b>تم الإرسال ✓</b>':''}</div></div>`).join('')||'<p class="muted">لا توجد متابعات اليوم أو بكرة</p>';
+    document.querySelectorAll('#todayList a.wa').forEach((a,i)=>a.onclick=()=>{const id=+a.closest('.card').querySelector('.rk,.pt2').dataset.id;remSent[id]=t;setMeta('remSent',remSent)});
+    let queue=[];
+    $('remAll').onclick=()=>{
+      if(!queue.length){queue=[...document.querySelectorAll('.rk:checked')].map(c=>+c.dataset.id);if(!queue.length){$('remMsg').textContent='لا يوجد مرضى محددين';return}}
+      const id=queue.shift(),p=pts.find(x=>x.id===id);remSent[id]=t;setMeta('remSent',remSent);openExt(waLink(p.phone,remindText(p)));
+      $('remAll').textContent=queue.length?'التالي ('+queue.length+' متبقي) ◀':'إرسال الكل عبر واتساب';$('remMsg').textContent=queue.length?'ارجع للتطبيق واضغط التالي':'انتهت القائمة';
+      if(!queue.length)setTimeout(renderHome,1500)};
     document.querySelectorAll('.pt2').forEach(e=>e.onclick=()=>openFile(+e.dataset.id));
   }
 }
@@ -476,8 +495,15 @@ function renderProf(){
     const ph=await readPhoto($('pPhoto').files[0]);P={name:n,clinic:$('pClinic').value.trim(),branches:splitBr($('pBr').value),photo:ph||P.photo||''};
     await setMeta('profile',P);if(np)await setMeta('pin',await hash(np));applyProfile();$('pMsg').textContent='تم الحفظ'}
 }
+async function renderNotif(){
+  const el=$('notifBox');if(!el)return;
+  if(!(window.Android&&Android.setDaily)){el.innerHTML='<p class="muted">التنبيه اليومي متاح في تطبيق الأندرويد (APK) فقط.</p>';return}
+  const n=(await getMeta('notif'))||{on:false,time:'09:00'};
+  el.innerHTML=`<label><input type="checkbox" id="nOn" ${n.on?'checked':''} style="width:auto"> تنبيه يومي لمراجعة تذكيرات المتابعة</label><div class="row"><input type="time" id="nTime" value="${n.time}" style="width:auto"><button id="nSave">حفظ</button><span class="muted" id="nMsg"></span></div>`;
+  $('nSave').onclick=async()=>{const v={on:$('nOn').checked,time:$('nTime').value||'09:00'};await setMeta('notif',v);applyNotif(v);$('nMsg').textContent='تم الحفظ'}}
+function applyNotif(v){if(!(window.Android&&Android.setDaily))return;const [h,m]=v.time.split(':').map(Number);Android.setDaily(!!v.on,h,m)}
 function renderCfg(){
-  renderProf();
+  renderProf();renderNotif();
   $('rangeBox').innerHTML=Object.keys(ranges).map(n=>`<div class="row rg" style="margin:6px 0"><b class="grow">${esc(n)}</b><input data-n="${esc(n)}" data-k="0" value="${ranges[n][0]}" inputmode="decimal"><input data-n="${esc(n)}" data-k="1" value="${ranges[n][1]}" inputmode="decimal"><button class="del" data-rm="${esc(n)}">×</button></div>`).join('')+
    `<div class="row rg"><input class="grow" id="rNew" placeholder="تحليل جديد" style="width:auto"><input id="rMin" placeholder="من" inputmode="decimal"><input id="rMax" placeholder="إلى" inputmode="decimal"><button id="rAdd">إضافة</button></div><p class="muted">القيم الافتراضية معدلات عامة للكبار، عدّلها حسب رأيك.</p>`;
   document.querySelectorAll('#rangeBox input[data-n]').forEach(i=>i.onchange=async()=>{const v=parseFloat(i.value);if(isNaN(v))return;ranges[i.dataset.n][+i.dataset.k]=v;await setMeta('ranges',ranges)});
@@ -496,7 +522,7 @@ async function checkBackup(){
   $('bk').classList.toggle('hidden',Date.now()-last<7*DAY);
 }
 async function doBackup(){
-  const out={patients:await all('patients'),files:[],ranges,templates};
+  const out={patients:await all('patients'),files:[],ranges,templates,remTpl};
   for(const f of await all('files'))out.files.push({...f,blob:await b64(f.blob)});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));
   a.download='clinic-backup-'+todayStr()+'.json';a.click();
@@ -510,7 +536,7 @@ $('restoreFile').onchange=async e=>{
   const d=JSON.parse(await f.text());const map={};
   for(const p of d.patients){const old=p.id;delete p.id;map[old]=await put('patients',p)}
   for(const x of d.files){x.blob=await (await fetch(x.blob)).blob();x.pid=map[x.pid];delete x.id;await put('files',x)}
-  if(d.ranges){ranges=d.ranges;await setMeta('ranges',ranges)}if(d.templates){templates=d.templates;await setMeta('templates',templates)}
+  if(d.ranges){ranges=d.ranges;await setMeta('ranges',ranges)}if(d.templates){templates=d.templates;await setMeta('templates',templates)}if(d.remTpl){remTpl=d.remTpl;await setMeta('remTpl',remTpl)}
   showHome();
 };
 
