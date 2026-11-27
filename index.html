@@ -71,6 +71,7 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
   <p class="muted" id="sErr" style="color:#b3362b"></p>
   <p class="muted">كل البيانات تُحفظ على هذا الجهاز وفي هذا المتصفح فقط، ولا تُرسل لأي مكان. اعمل نسخة احتياطية بانتظام.</p>
 </div>
+<div id="lic" class="card hidden" style="max-width:520px;margin:20px auto"></div>
 <div id="lock" class="lock card hidden">
   <img class="phImg" alt="" style="width:80px;height:80px;border-radius:50%">
   <h2 id="lockTitle"></h2>
@@ -87,6 +88,7 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
   <button class="sec" id="lockBtn">قفل</button>
 </header>
 <main>
+  <div id="licBn" class="banner hidden"></div>
   <div id="bk" class="banner hidden">مرّ أكثر من أسبوع على آخر نسخة احتياطية. <button id="bkNow" style="margin-top:8px">احفظ نسخة احتياطية الآن</button></div>
 
   <div id="home">
@@ -185,6 +187,8 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
     <div class="card" id="profBox"></div>
     <h2>المعدلات الطبيعية (تعدّل حسب رأيك)</h2>
     <div class="card" id="rangeBox"></div>
+    <h2>الترخيص</h2>
+    <div class="card" id="licBox"></div>
     <h2>التنبيه اليومي</h2>
     <div class="card" id="notifBox"></div>
     <h2>القوالب</h2>
@@ -240,9 +244,80 @@ function trendHtml(n,pts){
   return `<span class="tr ${cls}">${b>a?'▲':'▼'} ${fmt(Math.abs(b-a))}</span>`}
 function flagsOf(p){const out=[];const by=byTest(p);for(const n in by){const l=by[n][by[n].length-1],s=stOf(n,l.v);if(s)out.push({test:n,v:l.v,st:s,date:l.date})}return out}
 
+// ---------- license (offline, signature-based) ----------
+const LIC_PUB={"kty": "EC", "crv": "P-256", "x": "7Z9aMUCVMS2aURtPCFIu6tkX3ZbO9cZalVPKCbbzSng", "y": "f1mnwxVO5O8LJQ6Q_HlNWLpxPSaStFfXJguVMsqruVI"};
+const TRIAL_DAYS=7,LDAY=86400000,LEPOCH=Date.UTC(2020,0,1);
+const B32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const b32e=bs=>{let b='';bs.forEach(x=>b+=x.toString(2).padStart(8,'0'));b+='0'.repeat((5-b.length%5)%5);let o='';for(let i=0;i<b.length;i+=5)o+=B32[parseInt(b.slice(i,i+5),2)];return o};
+const b32d=t=>{let b='';for(const c of t)b+=B32.indexOf(c).toString(2).padStart(5,'0');const o=[];for(let i=0;i+8<=b.length;i+=8)o.push(parseInt(b.slice(i,i+8),2));return new Uint8Array(o)};
+const fmtId=t=>t.match(/.{1,4}/g).join('-');
+const cleanB32=s=>String(s||'').toUpperCase().replace(/[^A-Z2-7]/g,'');
+let IID='',LIC_STATE=null;
+async function licInit(){
+  let id=await getMeta('iid');
+  if(!id){id=b32e(crypto.getRandomValues(new Uint8Array(10)));await setMeta('iid',id)}
+  IID=id;
+  if(!await getMeta('trialStart'))await setMeta('trialStart',Date.now());
+}
+async function licVerify(code){
+  try{
+    const bs=b32d(cleanB32(code));if(bs.length<76)return null;
+    const payload=bs.slice(0,12),sig=bs.slice(12,76),mine=b32d(IID).slice(0,10);
+    for(let i=0;i<10;i++)if(payload[i]!==mine[i])return null;
+    const key=await crypto.subtle.importKey('jwk',LIC_PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+    const msg=new Uint8Array([...new TextEncoder().encode('CLINIC1|'),...payload]);
+    if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,sig,msg))return null;
+    return {exp:payload[10]*256+payload[11]};
+  }catch(e){return null}
+}
+async function licStatus(){
+  const ls=(await getMeta('lastSeen'))||0,real=Date.now();
+  if(real>ls)await setMeta('lastSeen',real);
+  const now=Math.max(real,ls),nowDays=Math.floor((now-LEPOCH)/LDAY);
+  const code=await getMeta('lic');
+  if(code){const v=await licVerify(code);
+    if(v){if(v.exp===0)return {state:'licensed',exp:''};
+      if(nowDays<=v.exp){const d=new Date(LEPOCH+v.exp*LDAY);return {state:'licensed',exp:d.toISOString().slice(0,10)}}
+      return {state:'locked',why:'expired'}}}
+  const ts=await getMeta('trialStart'),el=Math.max(0,now-ts),left=Math.ceil((TRIAL_DAYS*LDAY-el)/LDAY);
+  return left>0?{state:'trial',left}:{state:'locked',why:'trial'};
+}
+function licHtml(st,locked){
+  const idTxt=fmtId(IID);
+  let h='';
+  if(locked)h+='<h2>تفعيل التطبيق</h2><p class="muted">'+(st.why==='expired'?'انتهت مدة الترخيص.':'انتهت فترة التجربة المجانية.')+' بياناتك محفوظة ولم تُحذف، وتظهر بعد التفعيل.</p>';
+  else h+=st.state==='licensed'?'<p><b style="color:#0b7a6b">✔ مُفعّل</b>'+(st.exp?' حتى '+esc(st.exp):' (دائم)')+'</p>':'<p><b>تجربة مجانية:</b> باقي '+st.left+' يوم</p>';
+  if(st.state!=='licensed'||!locked){
+    h+='<label>رقم هذا الجهاز (ابعته لمن اشتريت منه التطبيق)</label><div class="row"><input readonly class="grow" id="licId" value="'+idTxt+'" style="font-family:monospace;font-size:18px;direction:ltr;text-align:center"><button class="sec" id="licCopy">نسخ</button></div>';
+    if(st.state!=='licensed')h+='<label>كود التفعيل</label><textarea id="licCode" rows="3" style="direction:ltr;font-family:monospace" placeholder="الصق الكود هنا"></textarea><p><button id="licGo">تفعيل</button> <span id="licMsg" class="muted"></span></p>';
+  }
+  if(locked)h+='<p class="muted"><a href="#" id="licBk">حفظ نسخة احتياطية من بياناتي</a></p>';
+  return h;
+}
+function licWire(root,locked){
+  const c=root.querySelector('#licCopy');if(c)c.onclick=()=>{navigator.clipboard?.writeText(fmtId(IID));c.textContent='تم النسخ'};
+  const g=root.querySelector('#licGo');
+  if(g)g.onclick=async()=>{const code=root.querySelector('#licCode').value,m=root.querySelector('#licMsg');
+    const v=await licVerify(code);
+    if(!v){m.textContent='الكود غير صحيح لهذا الجهاز';m.style.color='#b3362b';return}
+    const nowDays=Math.floor((Date.now()-LEPOCH)/LDAY);
+    if(v.exp&&nowDays>v.exp){m.textContent='هذا الكود منتهي';m.style.color='#b3362b';return}
+    await setMeta('lic',cleanB32(code));m.textContent='تم التفعيل';m.style.color='#0b7a6b';
+    setTimeout(()=>{$('lic').classList.add('hidden');locked?showLock():(renderLicBox(),refreshLicBanner())},500)};
+  const bk=root.querySelector('#licBk');if(bk)bk.onclick=e=>{e.preventDefault();doBackup()};
+}
+async function renderLicBox(){const el=$('licBox');if(!el)return;const st=await licStatus();el.innerHTML=licHtml(st,false);licWire(el,false)}
+async function refreshLicBanner(){const st=await licStatus(),b=$('licBn');
+  if(st.state==='trial'){b.classList.remove('hidden');b.innerHTML='تجربة مجانية: باقي '+st.left+' يوم. <button id="licOpen" style="margin-top:8px">تفعيل التطبيق</button>';$('licOpen').onclick=()=>{$('app').classList.add('hidden');$('lic').classList.remove('hidden');$('lic').innerHTML=licHtml({state:'trial',left:st.left},false)+'<p><button class="sec" id="licBack">رجوع</button></p>';licWire($('lic'),false);$('licBack').onclick=()=>{$('lic').classList.add('hidden');$('app').classList.remove('hidden')}}}
+  else b.classList.add('hidden')}
+async function licGate(){const st=await licStatus();LIC_STATE=st;
+  if(st.state==='locked'){$('app').classList.add('hidden');$('lock').classList.add('hidden');$('setup').classList.add('hidden');$('lic').classList.remove('hidden');$('lic').innerHTML=licHtml(st,true);licWire($('lic'),true);return false}
+  return true}
+
 // ---------- PIN lock (screen lock only, not encryption) ----------
 async function hash(p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('clinic|'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function showLock(){
+  if(!await licGate())return;
   $('app').classList.add('hidden');$('lock').classList.remove('hidden');$('pin').value='';$('lockErr').textContent='';
   const h=await getMeta('pin');
   $('lockMsg').textContent=h?'اكتب الرقم السري':'أول مرة: اختر رقم سري (4 أرقام على الأقل)';
@@ -264,7 +339,7 @@ $('sGo').onclick=async()=>{
 $('resetAll').onclick=async e=>{e.preventDefault();if(!confirm('إعادة الضبط تمسح كل البيانات من هذا الجهاز نهائياً. هل عملت نسخة احتياطية؟ متابعة؟'))return;if(!confirm('تأكيد أخير: مسح كل شيء؟'))return;db.close();indexedDB.deleteDatabase(DB).onsuccess=()=>location.reload()};
 async function enter(){$('lock').classList.add('hidden');$('app').classList.remove('hidden');
   if(!await getMeta('installed'))await setMeta('installed',Date.now());
-  await loadCfg();try{const nv=await getMeta('notif');if(nv)applyNotif(nv)}catch(e){}await seed();await checkBackup();buildChips();showHome()}
+  await refreshLicBanner();await loadCfg();try{const nv=await getMeta('notif');if(nv)applyNotif(nv)}catch(e){}await seed();await checkBackup();buildChips();showHome()}
 
 // ---------- dummy data (fake) ----------
 async function seed(){
@@ -503,7 +578,7 @@ async function renderNotif(){
   $('nSave').onclick=async()=>{const v={on:$('nOn').checked,time:$('nTime').value||'09:00'};await setMeta('notif',v);applyNotif(v);$('nMsg').textContent='تم الحفظ'}}
 function applyNotif(v){if(!(window.Android&&Android.setDaily))return;const [h,m]=v.time.split(':').map(Number);Android.setDaily(!!v.on,h,m)}
 function renderCfg(){
-  renderProf();renderNotif();
+  renderProf();renderNotif();renderLicBox();
   $('rangeBox').innerHTML=Object.keys(ranges).map(n=>`<div class="row rg" style="margin:6px 0"><b class="grow">${esc(n)}</b><input data-n="${esc(n)}" data-k="0" value="${ranges[n][0]}" inputmode="decimal"><input data-n="${esc(n)}" data-k="1" value="${ranges[n][1]}" inputmode="decimal"><button class="del" data-rm="${esc(n)}">×</button></div>`).join('')+
    `<div class="row rg"><input class="grow" id="rNew" placeholder="تحليل جديد" style="width:auto"><input id="rMin" placeholder="من" inputmode="decimal"><input id="rMax" placeholder="إلى" inputmode="decimal"><button id="rAdd">إضافة</button></div><p class="muted">القيم الافتراضية معدلات عامة للكبار، عدّلها حسب رأيك.</p>`;
   document.querySelectorAll('#rangeBox input[data-n]').forEach(i=>i.onchange=async()=>{const v=parseFloat(i.value);if(isNaN(v))return;ranges[i.dataset.n][+i.dataset.k]=v;await setMeta('ranges',ranges)});
@@ -540,7 +615,7 @@ $('restoreFile').onchange=async e=>{
   showHome();
 };
 
-openDB().then(async()=>{P=await getMeta('profile');if(!P)showSetup();else{applyProfile();showLock()}});
+openDB().then(async()=>{await licInit();P=await getMeta('profile');if(!P)showSetup();else{applyProfile();showLock()}});
 let _ip=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();_ip=e;$('instWrap').classList.remove('hidden')});
 window.addEventListener('appinstalled',()=>{_ip=null;$('instWrap').classList.add('hidden')});
 $('instBtn').onclick=async e=>{e.preventDefault();if(!_ip)return;_ip.prompt();await _ip.userChoice;_ip=null;$('instWrap').classList.add('hidden')};
