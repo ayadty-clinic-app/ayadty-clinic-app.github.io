@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>عيادتي</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b7a6b">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f1f6f5;color:#1b2b2a;font-size:18px}
+header{background:#0b7a6b;color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header .brand{display:flex;align-items:center;gap:12px}
+header img{width:48px;height:48px;border-radius:50%;border:2px solid #fff;object-fit:cover}
+header h1{margin:0;font-size:20px;line-height:1.3}
+main{max-width:820px;margin:0 auto;padding:16px}
+input,textarea,select{width:100%;padding:12px;font-size:18px;border:1px solid #9bbab5;border-radius:10px;font-family:inherit;background:#fff}
+button{padding:12px 18px;font-size:18px;border:0;border-radius:10px;background:#0b7a6b;color:#fff;cursor:pointer;font-family:inherit}
+button.sec{background:#dfeceb;color:#0b5c51}
+button.del{background:#b3362b}
+a.wa{display:inline-block;background:#25d366;color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px;font-size:17px}
+.card{background:#fff;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 1px 4px #0001}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.pt{cursor:pointer;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pt:hover{background:#eef7f5}
+.muted{color:#5d7471;font-size:15px}
+h2{font-size:20px;margin:20px 0 6px}
+.hidden{display:none}
+.lock{max-width:340px;margin:12vh auto;text-align:center}
+.thumb{max-width:100%;max-height:260px;border-radius:8px;margin-top:8px}
+label{display:block;margin:8px 0 4px;font-size:15px;color:#385}
+.badge{font-size:13px;background:#dfeceb;padding:2px 8px;border-radius:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{padding:8px 14px;border-radius:20px;background:#dfeceb;color:#0b5c51;font-size:16px;cursor:pointer;border:0}
+.chip.on{background:#0b7a6b;color:#fff}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tabs button{flex:1}
+.banner{background:#fff3cd;border:1px solid #e6c866;border-radius:12px;padding:12px;margin:10px 0}
+.late{color:#b3362b}
+svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
+.tr{font-size:15px;padding:2px 8px;border-radius:8px;background:#eee;color:#555}
+.tr.good{background:#d9f3e1;color:#1c7a3c}.tr.bad{background:#fbdcd8;color:#b3362b}
+.flag{color:#b3362b;font-weight:bold}
+.warn{color:#b3362b}
+.stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eef3f2}
+.rg input{width:90px;padding:8px}
+#print{display:none;padding:24px;font-size:16px;color:#000;background:#fff}
+#print .ph{display:flex;align-items:center;gap:14px;border-bottom:3px solid #0b7a6b;padding-bottom:10px;margin-bottom:14px}
+#print .ph img{width:70px;height:70px;border-radius:50%}
+#print h3{margin:14px 0 4px;color:#0b5c51}
+#print table{width:100%;border-collapse:collapse}
+#print td,#print th{border:1px solid #bbb;padding:6px;text-align:right}
+@media print{body>*:not(#print){display:none!important}#print{display:block!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="setup" class="card hidden" style="max-width:520px;margin:20px auto">
+  <h2 style="margin-top:0">إعداد العيادة (أول مرة فقط)</h2>
+  <label>اسم الدكتور</label><input id="sName" placeholder="مثال: د. أحمد محمد">
+  <label>اسم العيادة (يظهر في العنوان)</label><input id="sClinic" placeholder="مثال: عيادة المعادي">
+  <label>الفروع (اختياري، افصل بينها بفاصلة)</label><input id="sBranches" placeholder="مثال: المعادي، حلوان">
+  <label>الصورة (اختياري)</label><input type="file" id="sPhoto" accept="image/*">
+  <label>الرقم السري (4 أرقام على الأقل)</label><input id="sPin" type="password" inputmode="numeric" autocomplete="off">
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sDemo" style="width:auto"> ابدأ ببيانات تجريبية للتجربة</label>
+  <p><button id="sGo" style="width:100%">ابدأ</button></p>
+  <p class="muted" id="sErr" style="color:#b3362b"></p>
+  <p class="muted">كل البيانات تُحفظ على هذا الجهاز وفي هذا المتصفح فقط، ولا تُرسل لأي مكان. اعمل نسخة احتياطية بانتظام.</p>
+</div>
+<div id="lock" class="lock card hidden">
+  <img class="phImg" alt="" style="width:80px;height:80px;border-radius:50%">
+  <h2 id="lockTitle"></h2>
+  <p class="muted" id="lockMsg"></p>
+  <input id="pin" type="password" inputmode="numeric" placeholder="الرقم السري" autocomplete="off">
+  <p><button id="pinBtn" style="width:100%">دخول</button></p>
+  <p class="muted" id="lockErr" style="color:#b3362b"></p>
+  <p class="muted"><a href="#" id="resetAll">نسيت الرقم السري؟</a></p>
+</div>
+
+<div id="app" class="hidden">
+<header>
+  <div class="brand"><img class="phImg" id="hImg" alt=""><h1 id="hTitle"></h1></div>
+  <button class="sec" id="lockBtn">قفل</button>
+</header>
+<main>
+  <div id="bk" class="banner hidden">مرّ أكثر من أسبوع على آخر نسخة احتياطية. <button id="bkNow" style="margin-top:8px">احفظ نسخة احتياطية الآن</button></div>
+
+  <div id="home">
+    <div class="tabs"><button id="tabSearch">بحث</button><button class="sec" id="tabToday">متابعات اليوم</button><button class="sec" id="tabStats">إحصائيات</button></div>
+    <div class="chips" id="chips"></div>
+
+    <div id="vSearch">
+      <div class="row">
+        <input class="grow" id="search" placeholder="اكتب اسم المريض للبحث..." autocomplete="off">
+        <button id="addBtn">+ مريض جديد</button>
+      </div>
+      <div id="addForm" class="card hidden">
+        <label>الاسم</label><input id="nName">
+        <label>التليفون</label><input id="nPhone" inputmode="tel">
+        <label>السن</label><input id="nAge" inputmode="numeric">
+        <div id="nClinicBox"><label>الفرع</label><select id="nClinic"></select></div>
+        <p class="row"><button id="saveNew">حفظ</button><button class="sec" id="cancelNew">إلغاء</button></p>
+      </div>
+      <div id="list"></div>
+      <p class="muted" id="count"></p>
+    </div>
+
+    <div id="vToday" class="hidden">
+      <div id="todayList"></div>
+    </div>
+    <div id="vStats" class="hidden"><div class="card" id="stats"></div></div>
+  </div>
+
+  <div id="file" class="hidden">
+    <p><button class="sec" id="back">← رجوع</button></p>
+    <div class="card" id="info"></div>
+
+    <h2>التشخيص والأدوية</h2>
+    <div class="card">
+      <label>التشخيص</label><textarea id="fDiag" rows="2"></textarea>
+      <label>الأدوية المزمنة</label><textarea id="fMeds" rows="2"></textarea>
+      <label>الحساسية</label><textarea id="fAllergy" rows="2"></textarea>
+    </div>
+
+    <h2>ملاحظات الكشف</h2>
+    <div class="card">
+      <div class="row"><input type="date" id="vDate" style="width:auto"><input class="grow" id="vText" placeholder="ملاحظة الكشف"></div>
+      <div class="row" style="margin-top:8px"><select class="grow tplSel" id="vTpl"></select><button class="sec" id="vTplIns">إدراج قالب</button></div>
+      <p><button id="vAdd">إضافة</button></p>
+    </div>
+    <div id="visitList"></div>
+
+    <h2>الروشتات</h2>
+    <div class="card">
+      <div class="row"><input class="grow" type="file" id="upRx" accept="image/*,application/pdf" multiple></div>
+      <div class="row" style="margin-top:8px"><input type="date" id="dRx" style="width:auto"><input class="grow" id="nRx" placeholder="ملاحظة قصيرة (اختياري)"></div>
+      <p><button id="goRx">رفع الروشتة</button></p>
+    </div>
+    <div id="listRx"></div>
+
+    <h2>التحاليل</h2>
+    <div class="card">
+      <div class="row"><input class="grow" type="file" id="upLab" accept="image/*,application/pdf" multiple></div>
+      <div class="row" style="margin-top:8px"><input type="date" id="dLab" style="width:auto"><input class="grow" id="nLab" placeholder="ملاحظة قصيرة (اختياري)"></div>
+      <p><button id="goLab">رفع التحليل</button></p>
+    </div>
+    <div id="listLab"></div>
+
+    <h2>الأشعة</h2>
+    <div class="card">
+      <div class="row"><input type="date" id="rDate" style="width:auto"><select id="rType" class="grow"><option>أشعة عادية X-ray</option><option>CT مقطعية</option><option>MRI رنين</option><option>سونار US</option><option>ايكو Echo</option><option>أخرى</option></select></div>
+      <label>النتيجة / التقرير</label><textarea id="rText" rows="3"></textarea>
+      <label>صورة الأشعة (اختياري، تتصغر تلقائياً)</label><input type="file" id="rImg" accept="image/*">
+      <p><button id="rAddBtn">إضافة أشعة</button></p>
+    </div>
+    <div id="radList"></div>
+
+    <h2>متابعة القيم (رسم بياني)</h2>
+    <div class="card">
+      <div class="row">
+        <input class="grow" id="tName" list="tests" placeholder="اسم التحليل">
+        <datalist id="tests"><option value="HbA1c"><option value="سكر صائم"><option value="سكر عشوائي"><option value="الضغط الانقباضي"><option value="الضغط الانبساطي"><option value="كرياتينين"><option value="كوليسترول"><option value="الوزن"></datalist>
+      </div>
+      <div class="row" style="margin-top:8px"><input type="date" id="tDate" style="width:auto"><input class="grow" id="tVal" inputmode="decimal" placeholder="القيمة"><button id="tAdd">إضافة</button></div>
+    </div>
+    <div id="charts"></div>
+
+    <h2>طباعة / PDF</h2>
+    <div class="card">
+      <div class="row"><select id="prType" class="grow"><option value="rx">روشتة</option><option value="rep">تقرير</option></select></div>
+      <label>نص الروشتة (الأدوية والتعليمات)</label><textarea id="prText" rows="5"></textarea>
+      <div class="row" style="margin-top:8px"><select class="grow tplSel" id="pTpl"></select><button class="sec" id="pTplIns">إدراج قالب</button></div>
+      <p class="row"><button id="prGo">طباعة / حفظ PDF</button><button class="sec" id="prSaveTpl">حفظ النص كقالب</button></p>
+      <p class="muted">من نافذة الطباعة اختر "حفظ كـ PDF".</p>
+    </div>
+  </div>
+  <div id="cfg" class="hidden">
+    <p><button class="sec" id="cfgBack">← رجوع</button></p>
+    <h2>بيانات العيادة</h2>
+    <div class="card" id="profBox"></div>
+    <h2>المعدلات الطبيعية (تعدّل حسب رأيك)</h2>
+    <div class="card" id="rangeBox"></div>
+    <h2>القوالب</h2>
+    <div class="card" id="tplBox"></div>
+  </div>
+  <div id="sumBox" class="card hidden"></div>
+  <input type="file" id="restoreFile" accept=".json" class="hidden">
+  <p class="muted" style="text-align:center;margin-top:30px"><a href="#" id="backupBtn">نسخة احتياطية</a> · <a href="#" id="restoreBtn">استرجاع</a> · <a href="#" id="cfgBtn">الإعدادات والقوالب</a><span id="instWrap" class="hidden"> · <a href="#" id="instBtn">تثبيت التطبيق على الموبايل 📲</a></span></p>
+</main>
+</div>
+<div id="print"></div>
+
+<script>
+let CLINICS=[],P=null;
+const DEFAULT_IMG='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#dfeceb"/><circle cx="50" cy="38" r="16" fill="#0b7a6b"/><path d="M18 88c4-20 20-28 32-28s28 8 32 28z" fill="#0b7a6b"/></svg>');
+const titleStr=()=>P.name+(P.clinic?'، '+P.clinic:'');
+function applyProfile(){CLINICS=P.branches||[];document.title=titleStr();$('hTitle').textContent=titleStr();$('lockTitle').textContent=titleStr();document.querySelectorAll('.phImg').forEach(i=>i.src=P.photo||DEFAULT_IMG)}
+function readPhoto(file){return new Promise(res=>{if(!file)return res('');const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=200;const s=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,200,200);res(c.toDataURL('image/jpeg',.85))};img.onerror=()=>res('');img.src=URL.createObjectURL(file)})}
+const splitBr=s=>String(s).split(/[،,]/).map(x=>x.trim()).filter(Boolean);
+const DB='clinic-local';let db;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB,1);
+ r.onupgradeneeded=()=>{const d=r.result;
+  d.createObjectStore('patients',{keyPath:'id',autoIncrement:true});
+  const f=d.createObjectStore('files',{keyPath:'id',autoIncrement:true});f.createIndex('pid','pid');
+  d.createObjectStore('meta',{keyPath:'k'});};
+ r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
+const tx=(s,m='readonly')=>db.transaction(s,m).objectStore(s);
+const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const all=s=>req(tx(s).getAll());
+const put=(s,v)=>req(tx(s,'readwrite').put(v));
+const del=(s,k)=>req(tx(s,'readwrite').delete(k));
+const getMeta=async k=>(await req(tx('meta').get(k)))?.v;
+const setMeta=(k,v)=>put('meta',{k,v});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s).replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase().trim();
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const DAY=864e5;
+const DEF_RANGES={'HbA1c':[4,5.7],'سكر صائم':[70,100],'سكر عشوائي':[70,140],'الضغط الانقباضي':[90,130],'الضغط الانبساطي':[60,85],'كرياتينين':[0.6,1.3],'كوليسترول':[0,200]};
+const DEF_TPL=[{name:'تعليمات عامة',text:'الإكثار من السوائل والراحة، وتجنب الأكل الدسم.'},{name:'متابعة',text:'العودة للمتابعة بعد أسبوعين أو قبل ذلك عند الحاجة.'}];
+let ranges=DEF_RANGES,templates=DEF_TPL;
+async function loadCfg(){ranges=(await getMeta('ranges'))||DEF_RANGES;templates=(await getMeta('templates'))||DEF_TPL}
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const x=new Date(y,m-1,d+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const stOf=(n,v)=>{const r=ranges[n];return !r?0:v<r[0]?-1:v>r[1]?1:0};
+const distOf=(n,v)=>{const r=ranges[n];return !r?0:v<r[0]?r[0]-v:v>r[1]?v-r[1]:0};
+const fmt=x=>String(Math.round(x*100)/100);
+function byTest(p){const by={};(p.vals||[]).forEach(x=>{(by[x.test]=by[x.test]||[]).push(x)});Object.values(by).forEach(a=>a.sort((a,b)=>a.date.localeCompare(b.date)));return by}
+function trendHtml(n,pts){
+  if(pts.length<2)return '';const a=pts[pts.length-2].v,b=pts[pts.length-1].v;
+  if(a===b)return '<span class="tr">= ثابت</span>';
+  let cls='';if(ranges[n]){const da=distOf(n,a),db=distOf(n,b);cls=db<da?'good':db>da?'bad':(db===0?'good':'')}
+  return `<span class="tr ${cls}">${b>a?'▲':'▼'} ${fmt(Math.abs(b-a))}</span>`}
+function flagsOf(p){const out=[];const by=byTest(p);for(const n in by){const l=by[n][by[n].length-1],s=stOf(n,l.v);if(s)out.push({test:n,v:l.v,st:s,date:l.date})}return out}
+
+// ---------- PIN lock (screen lock only, not encryption) ----------
+async function hash(p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('clinic|'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function showLock(){
+  $('app').classList.add('hidden');$('lock').classList.remove('hidden');$('pin').value='';$('lockErr').textContent='';
+  const h=await getMeta('pin');
+  $('lockMsg').textContent=h?'اكتب الرقم السري':'أول مرة: اختر رقم سري (4 أرقام على الأقل)';
+  $('pinBtn').onclick=async()=>{
+    const p=$('pin').value;
+    if(!h){if(p.length<4){$('lockErr').textContent='الرقم قصير';return}await setMeta('pin',await hash(p));enter()}
+    else if(await hash(p)===h)enter();else $('lockErr').textContent='الرقم غلط';
+  };
+}
+$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('pinBtn').click()});
+function showSetup(){$('setup').classList.remove('hidden')}
+$('sGo').onclick=async()=>{
+  const name=$('sName').value.trim(),pin=$('sPin').value;
+  if(!name){$('sErr').textContent='اكتب اسم الدكتور';return}
+  if(pin.length<4){$('sErr').textContent='الرقم السري قصير';return}
+  P={name,clinic:$('sClinic').value.trim(),branches:splitBr($('sBranches').value),photo:await readPhoto($('sPhoto').files[0])};
+  await setMeta('profile',P);await setMeta('pin',await hash(pin));if(!$('sDemo').checked)await setMeta('seeded',1);
+  applyProfile();$('setup').classList.add('hidden');enter()};
+$('resetAll').onclick=async e=>{e.preventDefault();if(!confirm('إعادة الضبط تمسح كل البيانات من هذا الجهاز نهائياً. هل عملت نسخة احتياطية؟ متابعة؟'))return;if(!confirm('تأكيد أخير: مسح كل شيء؟'))return;db.close();indexedDB.deleteDatabase(DB).onsuccess=()=>location.reload()};
+async function enter(){$('lock').classList.add('hidden');$('app').classList.remove('hidden');
+  if(!await getMeta('installed'))await setMeta('installed',Date.now());
+  await loadCfg();await seed();await checkBackup();buildChips();showHome()}
+
+// ---------- dummy data (fake) ----------
+async function seed(){
+  if(await getMeta('seeded'))return;
+  const t=todayStr(),add=n=>addDays(t,n),c=i=>CLINICS.length?CLINICS[i%CLINICS.length]:'';
+  await put('patients',{name:'محمد أحمد (تجريبي)',phone:'01000000001',age:45,clinic:c(0),visit:add(-14),follow:t,diag:'سكر نوع 2 وضغط',meds:'(مثال تجريبي)',allergy:'لا يوجد',
+    visits:[{date:add(-14),text:'تحسن عام'},{date:add(-60),text:'أول زيارة، طلب تحاليل'}],
+    vals:[{date:add(-90),test:'HbA1c',v:8.9},{date:add(-45),test:'HbA1c',v:8.1},{date:add(-3),test:'HbA1c',v:7.4},{date:add(-90),test:'الضغط الانقباضي',v:155},{date:add(-45),test:'الضغط الانقباضي',v:145},{date:add(-3),test:'الضغط الانقباضي',v:132}]});
+  await put('patients',{name:'سارة علي (تجريبي)',phone:'01000000002',age:32,clinic:c(1),visit:add(-7),follow:add(3),diag:'',meds:'',allergy:'بنسلين',visits:[],vals:[]});
+  await put('patients',{name:'خالد حسن (تجريبي)',phone:'01000000003',age:58,clinic:c(2),visit:add(-20),follow:add(-2),diag:'',meds:'',allergy:'',visits:[],vals:[]});
+  await setMeta('seeded',1);
+}
+
+// ---------- WhatsApp ----------
+function waNum(ph){let d=String(ph||'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'');
+  if(d.startsWith('00'))d=d.slice(2);
+  if(d.startsWith('0'))d='20'+d.slice(1);
+  else if(/^1\d{9}$/.test(d))d='20'+d;
+  return d.length>=11?d:''}
+function waLink(ph,text){const n=waNum(ph);if(!n)return '';return 'https://wa.me/'+n+(text?'?text='+encodeURIComponent(text):'')}
+function remindText(p){const n='أهلاً '+String(p.name).replace(/\s*\(تجريبي\)/,''),c=' في '+(P.clinic||'العيادة')+' - '+P.name+((p.clinic&&!(P.clinic||'').includes(p.clinic))?'، فرع '+p.clinic:'');
+  if(p.follow&&p.follow<todayStr())return n+'، كان موعد متابعتك يوم '+p.follow+c+'. برجاء التواصل معنا لتحديد موعد جديد. مع تمنياتنا بالسلامة.';
+  return n+'، تذكير بموعد المتابعة'+(p.follow?' يوم '+p.follow:'')+c+'. مع تمنياتنا بالسلامة.'}
+function waBtn(p,label){const l=waLink(p.phone,remindText(p));return l?`<a class="wa" href="${l}" target="_blank" rel="noopener">${label||'واتساب 💬'}</a>`:'<span class="muted">لا يوجد رقم صالح</span>'}
+
+// ---------- home ----------
+let clinic='',view='search';
+function buildChips(){
+  $('chips').classList.toggle('hidden',CLINICS.length<2);$('nClinicBox').classList.toggle('hidden',!CLINICS.length);if(CLINICS.length<2)clinic='';
+  $('chips').innerHTML=['',...CLINICS].map(c=>`<button class="chip ${c===clinic?'on':''}" data-c="${c}">${c||'كل العيادات'}</button>`).join('');
+  document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{clinic=b.dataset.c;buildChips();renderHome()});
+  $('nClinic').innerHTML=CLINICS.map(c=>`<option ${c===clinic?'selected':''}>${c}</option>`).join('');
+}
+function showHome(){$('file').classList.add('hidden');$('home').classList.remove('hidden');buildChips();setView(view)}
+function setView(v){view=v;$('vSearch').classList.toggle('hidden',v!=='search');$('vToday').classList.toggle('hidden',v!=='today');$('vStats').classList.toggle('hidden',v!=='stats');
+  $('tabSearch').className=v==='search'?'':'sec';$('tabToday').className=v==='today'?'':'sec';$('tabStats').className=v==='stats'?'':'sec';renderHome()}
+$('tabSearch').onclick=()=>setView('search');$('tabToday').onclick=()=>setView('today');$('tabStats').onclick=()=>setView('stats');
+async function renderHome(){
+  const pts=(await all('patients')).filter(p=>!clinic||p.clinic===clinic);
+  const t=todayStr();const due=pts.filter(p=>p.follow&&p.follow<=t).sort((a,b)=>a.follow.localeCompare(b.follow));
+  $('tabToday').textContent='متابعات اليوم'+(due.length?' ('+due.length+')':'');
+  if(view==='search'){
+    const q=norm($('search').value);
+    const r=pts.filter(p=>!q||norm(p.name).includes(q)||(p.phone||'').includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+    $('list').innerHTML=r.map(p=>`<div class="card pt" data-id="${p.id}"><b>${esc(p.name)} ${flagsOf(p).length?'<span class="warn" title="قيمة خارج المعدل">⚠</span>':''}</b><span class="muted">${esc(p.clinic||'')} ${p.age?'· '+esc(p.age)+' سنة':''} ${p.follow?'· متابعة '+esc(p.follow):''}</span></div>`).join('')||'<p class="muted">مفيش نتائج</p>';
+    $('count').textContent=r.length+' مريض';
+    document.querySelectorAll('.pt').forEach(e=>e.onclick=()=>openFile(+e.dataset.id));
+  }else if(view==='stats'){
+    const ym=t.slice(0,7);let vis=0;pts.forEach(p=>(p.visits||[]).forEach(v=>{if(v.date.startsWith(ym))vis++}));
+    const week=pts.filter(p=>p.follow&&p.follow>t&&p.follow<=addDays(t,7)).length;
+    const ab=pts.filter(p=>flagsOf(p).length).length;
+    const row=(a,b,c)=>`<div class="stat"><span>${a}</span><b class="${c||''}">${b}</b></div>`;
+    $('stats').innerHTML=row('عدد المرضى',pts.length)+row('متابعات اليوم',due.filter(p=>p.follow===t).length)+row('متابعات متأخرة',due.filter(p=>p.follow<t).length,due.some(p=>p.follow<t)?'warn':'')+row('متابعات الأسبوع القادم',week)+row('ملاحظات كشف هذا الشهر',vis)+row('مرضى بقيم خارج المعدل',ab,ab?'warn':'')+(clinic||CLINICS.length<2?'':CLINICS.map(c=>row('فرع '+c,pts.filter(p=>p.clinic===c).length)).join(''));
+  }else{
+    $('todayList').innerHTML=due.map(p=>`<div class="card"><div class="row"><b class="grow pt2" data-id="${p.id}" style="cursor:pointer">${esc(p.name)}</b>${waBtn(p,'ذكّره 💬')}</div>
+      <div class="muted ${p.follow<t?'late':''}">${p.follow<t?'متأخر · ':'اليوم · '}${esc(p.follow)} · ${esc(p.clinic||'')} · ${esc(p.phone||'')}</div></div>`).join('')||'<p class="muted">لا توجد متابعات اليوم</p>';
+    document.querySelectorAll('.pt2').forEach(e=>e.onclick=()=>openFile(+e.dataset.id));
+  }
+}
+$('search').oninput=renderHome;
+$('addBtn').onclick=()=>{$('addForm').classList.toggle('hidden');$('nName').focus()};
+$('cancelNew').onclick=()=>$('addForm').classList.add('hidden');
+$('saveNew').onclick=async()=>{
+  const name=$('nName').value.trim();if(!name)return alert('اكتب الاسم');
+  await put('patients',{name,phone:$('nPhone').value.trim(),age:$('nAge').value.trim(),clinic:$('nClinic').value,visit:'',follow:'',diag:'',meds:'',allergy:'',visits:[],vals:[]});
+  ['nName','nPhone','nAge'].forEach(i=>$(i).value='');$('addForm').classList.add('hidden');renderHome();
+};
+
+// ---------- patient file ----------
+let cur=null;
+const save=()=>put('patients',cur);
+async function openFile(id){
+  cur=await req(tx('patients').get(id));cur.visits=cur.visits||[];cur.vals=cur.vals||[];cur.rads=cur.rads||[];
+  $('home').classList.add('hidden');$('file').classList.remove('hidden');window.scrollTo(0,0);
+  renderInfo();
+  for(const [el,k] of [['fDiag','diag'],['fMeds','meds'],['fAllergy','allergy']]){$(el).value=cur[k]||'';$(el).onchange=()=>{cur[k]=$(el).value;save()}}
+  $('rDate').valueAsDate=new Date();$('dRx').valueAsDate=new Date();$('dLab').valueAsDate=new Date();$('vDate').valueAsDate=new Date();$('tDate').valueAsDate=new Date();
+  fillTpl();$('prText').value=cur.meds||'';$('sumBox').classList.add('hidden');
+  renderFiles();renderVisits();renderCharts();renderRads();
+}
+function renderInfo(){
+  $('info').innerHTML=`<b style="font-size:22px">${esc(cur.name)}</b><div class="muted">${esc(cur.phone||'')} ${cur.age?'· '+esc(cur.age)+' سنة':''}</div>
+   ${CLINICS.length?`<div class="row" style="margin-top:10px"><div class="grow"><label>الفرع</label><select id="fClinic">${CLINICS.map(c=>`<option ${c===cur.clinic?'selected':''}>${c}</option>`).join('')}</select></div></div>`:''}
+   <div class="row"><div class="grow"><label>تاريخ الكشف</label><input type="date" id="fVisit" value="${cur.visit||''}"></div>
+   <div class="grow"><label>تاريخ المتابعة</label><input type="date" id="fFollow" value="${cur.follow||''}"></div></div>
+   <div class="row" id="fsug"></div>
+   <p class="row"><button id="sumBtn">ملخص المريض</button>${waBtn(cur,'واتساب: تذكير بالمتابعة 💬')}<button class="del" id="delPt">حذف المريض</button></p>`;
+  const base=cur.visit||todayStr(),fl=flagsOf(cur),sg=addDays(base,fl.length?14:30);
+  $('fsug').innerHTML=`<span class="muted">مقترح${fl.length?' (توجد قيم خارج المعدل)':''}:</span><button class="sec" data-d="${sg}">${sg}</button>`+[[7,'أسبوع'],[14,'أسبوعين'],[30,'شهر'],[90,'3 شهور']].map(([n,l])=>`<button class="sec" data-d="${addDays(base,n)}">+${l}</button>`).join('');
+  document.querySelectorAll('#fsug button').forEach(b=>b.onclick=()=>{cur.follow=b.dataset.d;save();renderInfo()});
+  $('sumBtn').onclick=showSummary;
+  if($('fClinic'))$('fClinic').onchange=()=>{cur.clinic=$('fClinic').value;save();renderInfo()};
+  $('fVisit').onchange=()=>{cur.visit=$('fVisit').value;save()};
+  $('fFollow').onchange=()=>{cur.follow=$('fFollow').value;save();renderInfo()};
+  $('delPt').onclick=async()=>{if(!confirm('حذف نهائي لكل ملفات المريض؟'))return;for(const f of await filesOf(cur.id))await del('files',f.id);await del('patients',cur.id);showHome()};
+}
+const filesOf=pid=>req(tx('files').index('pid').getAll(pid));
+async function renderFiles(){
+  const fs=(await filesOf(cur.id)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  for(const [kind,el] of [['rx','listRx'],['lab','listLab']]){
+    const items=fs.filter(f=>f.kind===kind);
+    $(el).innerHTML=items.map(f=>`<div class="card" data-f="${f.id}"><div class="row"><b class="grow">${esc(f.date||'')} <span class="badge">${esc(f.name)}</span></b>
+      <button class="sec" data-a="view">عرض</button><button class="sec" data-a="dl">تحميل</button><button class="del" data-a="rm">حذف</button></div>
+      <div class="muted">${esc(f.note||'')}</div><div class="pv"></div></div>`).join('')||'<p class="muted">لا يوجد</p>';
+  }
+  document.querySelectorAll('[data-f]').forEach(card=>{
+    const id=+card.dataset.f;
+    card.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
+      const f=await req(tx('files').get(id));const url=URL.createObjectURL(f.blob);
+      if(b.dataset.a==='rm'){if(confirm('حذف؟')){await del('files',id);renderFiles()}}
+      else if(b.dataset.a==='dl'){const a=document.createElement('a');a.href=url;a.download=f.name;a.click()}
+      else{const pv=card.querySelector('.pv');
+        pv.innerHTML=f.blob.type.startsWith('image/')?`<img class="thumb" src="${url}">`:`<iframe src="${url}" style="width:100%;height:420px;border:0;margin-top:8px"></iframe>`}
+    });
+  });
+}
+async function upload(kind,fileEl,dateEl,noteEl){
+  const files=[...fileEl.files];if(!files.length)return alert('اختار ملف');
+  for(const f of files)await put('files',{pid:cur.id,kind,name:f.name,blob:f,date:dateEl.value,note:noteEl.value.trim()});
+  fileEl.value='';noteEl.value='';renderFiles();
+}
+$('goRx').onclick=()=>upload('rx',$('upRx'),$('dRx'),$('nRx'));
+$('goLab').onclick=()=>upload('lab',$('upLab'),$('dLab'),$('nLab'));
+$('back').onclick=showHome;
+$('lockBtn').onclick=showLock;
+
+// dated visit notes
+function renderVisits(){
+  const v=[...cur.visits].map((x,i)=>({...x,i})).sort((a,b)=>b.date.localeCompare(a.date));
+  $('visitList').innerHTML=v.map(x=>`<div class="card"><div class="row"><b class="grow">${esc(x.date)}</b><button class="del" data-i="${x.i}">حذف</button></div><div>${esc(x.text)}</div></div>`).join('')||'<p class="muted">لا يوجد</p>';
+  document.querySelectorAll('#visitList button').forEach(b=>b.onclick=()=>{if(confirm('حذف؟')){cur.visits.splice(+b.dataset.i,1);save();renderVisits()}});
+}
+$('vAdd').onclick=()=>{const t=$('vText').value.trim();if(!t)return;cur.visits.push({date:$('vDate').value||todayStr(),text:t});$('vText').value='';save();renderVisits()};
+
+// radiology
+function resizeImg(file,max=1000){return new Promise(res=>{if(!file)return res('');const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.72))};im.onerror=()=>res('');im.src=r.result};r.onerror=()=>res('');r.readAsDataURL(file)})}
+function renderRads(){
+  const v=[...cur.rads].map((x,i)=>({...x,i})).sort((a,b)=>b.date.localeCompare(a.date));
+  $('radList').innerHTML=v.map(x=>`<div class="card"><div class="row"><b class="grow">${esc(x.date)} <span class="badge">${esc(x.type)}</span></b><button class="del" data-i="${x.i}">حذف</button></div><div style="white-space:pre-wrap">${esc(x.text||'')}</div>${x.img?`<img class="thumb" src="${x.img}" data-big="1" style="cursor:zoom-in">`:''}</div>`).join('')||'<p class="muted">لا يوجد</p>';
+  document.querySelectorAll('#radList button').forEach(b=>b.onclick=()=>{if(confirm('حذف؟')){cur.rads.splice(+b.dataset.i,1);save();renderRads()}});
+  document.querySelectorAll('#radList img[data-big]').forEach(i=>i.onclick=()=>{const w=window.open();if(w){w.document.write('<img style="max-width:100%" src="'+i.src+'">')}});
+}
+$('rAddBtn').onclick=async()=>{const t=$('rText').value.trim(),f=$('rImg').files[0];if(!t&&!f)return alert('اكتب النتيجة أو اختار صورة');
+  const img=await resizeImg(f);cur.rads.push({date:$('rDate').value||todayStr(),type:$('rType').value,text:t,img});$('rText').value='';$('rImg').value='';await save();renderRads()};
+
+// lab value trends (mini charts)
+function renderCharts(){
+  const by={};cur.vals.forEach((x,i)=>{(by[x.test]=by[x.test]||[]).push({...x,i})});
+  $('charts').innerHTML=Object.keys(by).map(name=>{
+    const pts=by[name].sort((a,b)=>a.date.localeCompare(b.date));
+    const R=ranges[name];const vs=pts.map(p=>p.v).concat(R?[R[0],R[1]]:[]),mn=Math.min(...vs),mx=Math.max(...vs),rg=(mx-mn)||1;
+    const W=300,H=110,px=i=>pts.length===1?W/2:20+i*(W-40)/(pts.length-1),py=v=>H-22-((v-mn)/rg)*(H-50);
+    const line=pts.map((p,i)=>px(i)+','+py(p.v)).join(' ');
+    const band=R?`<rect x="0" y="${py(R[1])}" width="${W}" height="${Math.max(2,py(R[0])-py(R[1]))}" fill="#d9f3e1" opacity="0.8"/>`:'';
+    const dots=pts.map((p,i)=>`<circle cx="${px(i)}" cy="${py(p.v)}" r="4" fill="${stOf(name,p.v)?'#b3362b':'#0b7a6b'}"/><text x="${px(i)}" y="${py(p.v)-8}" font-size="11" text-anchor="middle" fill="#1b2b2a">${esc(p.v)}</text><text x="${px(i)}" y="${H-6}" font-size="9" text-anchor="middle" fill="#5d7471">${esc(p.date.slice(5))}</text>`).join('');
+    return `<div class="card"><div class="row"><b class="grow">${esc(name)}</b><span class="${stOf(name,pts[pts.length-1].v)?'flag':'muted'}">آخر قيمة: ${esc(pts[pts.length-1].v)}${stOf(name,pts[pts.length-1].v)?(stOf(name,pts[pts.length-1].v)>0?' ⚠ أعلى من المعدل':' ⚠ أقل من المعدل'):''}</span>${trendHtml(name,pts)}<button class="del" data-t="${esc(name)}">حذف</button></div>
+      <svg viewBox="0 0 ${W} ${H}" dir="ltr">${band}<polyline points="${line}" fill="none" stroke="#0b7a6b" stroke-width="2"/>${dots}</svg></div>`}).join('')||'<p class="muted">لا يوجد</p>';
+  document.querySelectorAll('#charts button').forEach(b=>b.onclick=()=>{if(confirm('حذف كل قيم '+b.dataset.t+'؟')){cur.vals=cur.vals.filter(x=>x.test!==b.dataset.t);save();renderCharts()}});
+}
+$('tAdd').onclick=()=>{const n=$('tName').value.trim(),v=parseFloat(String($('tVal').value).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace('٫','.'));
+  if(!n||isNaN(v))return alert('اكتب اسم التحليل والقيمة');cur.vals.push({date:$('tDate').value||todayStr(),test:n,v});$('tVal').value='';save();renderCharts();renderInfo()};
+
+// ---------- summary ----------
+function summaryText(p){
+  const L=[];L.push(p.name+(p.age?' · '+p.age+' سنة':'')+(p.clinic?' · عيادة '+p.clinic:''));
+  if(p.diag)L.push('التشخيص: '+p.diag);if(p.meds)L.push('الأدوية المزمنة: '+p.meds);if(p.allergy)L.push('الحساسية: '+p.allergy);
+  const by=byTest(p);for(const n in by){const a=by[n],l=a[a.length-1],pr=a.length>1?a[a.length-2]:null,s=stOf(n,l.v);
+    L.push(n+': '+l.v+' ('+l.date+')'+(pr?' ← '+pr.v+(l.v>pr.v?' ▲':l.v<pr.v?' ▼':' =') :'')+(s?(s>0?' ⚠ مرتفع':' ⚠ منخفض'):''))}
+  [...(p.rads||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3).forEach(x=>L.push('أشعة '+x.type+' ('+x.date+')'+(x.text?': '+x.text:'')+(x.img?' [صورة]':'')));
+  const v=[...(p.visits||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,2);v.forEach(x=>L.push('كشف '+x.date+': '+x.text));
+  if(p.follow)L.push('المتابعة: '+p.follow);
+  return L.join('\n')}
+function showSummary(){const b=$('sumBox');b.classList.remove('hidden');
+  b.innerHTML=`<b>ملخص المريض</b><pre style="white-space:pre-wrap;font-family:inherit;margin:8px 0">${esc(summaryText(cur))}</pre><div class="row"><button id="sumCopy">نسخ</button><button class="sec" id="sumRep">تقرير للطباعة</button><button class="sec" id="sumClose">إغلاق</button></div>`;
+  b.scrollIntoView();
+  $('sumCopy').onclick=()=>{navigator.clipboard?.writeText(summaryText(cur));$('sumCopy').textContent='تم النسخ'};
+  $('sumRep').onclick=()=>doPrint('rep');$('sumClose').onclick=()=>b.classList.add('hidden')}
+
+// ---------- templates ----------
+function fillTpl(){document.querySelectorAll('.tplSel').forEach(s=>{s.innerHTML='<option value="">قالب...</option>'+templates.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join('')})}
+function insTpl(selId,fieldId){const i=$(selId).value;if(i==='')return;const f=$(fieldId);f.value=(f.value?f.value+(f.tagName==='TEXTAREA'?'\n':' '):'')+templates[+i].text}
+$('vTplIns').onclick=()=>insTpl('vTpl','vText');$('pTplIns').onclick=()=>insTpl('pTpl','prText');
+$('prSaveTpl').onclick=async()=>{const x=$('prText').value.trim();if(!x)return;const n=prompt('اسم القالب؟');if(!n)return;templates.push({name:n,text:x});await setMeta('templates',templates);fillTpl()};
+
+// ---------- print / PDF ----------
+function chartSvg(name,pts){const R=ranges[name];const vs=pts.map(p=>p.v).concat(R?[R[0],R[1]]:[]),mn=Math.min(...vs),mx=Math.max(...vs),rg=(mx-mn)||1;
+  const W=300,H=110,px=i=>pts.length===1?W/2:20+i*(W-40)/(pts.length-1),py=v=>H-22-((v-mn)/rg)*(H-50);
+  const band=R?`<rect x="0" y="${py(R[1])}" width="${W}" height="${Math.max(2,py(R[0])-py(R[1]))}" fill="#d9f3e1"/>`:'';
+  return `<div style="display:inline-block;width:48%;vertical-align:top;margin:4px 1%"><b>${esc(name)}</b><svg viewBox="0 0 ${W} ${H}" dir="ltr" style="width:100%;height:110px;border:1px solid #ccc">${band}<polyline points="${pts.map((p,i)=>px(i)+','+py(p.v)).join(' ')}" fill="none" stroke="#0b7a6b" stroke-width="2"/>${pts.map((p,i)=>`<circle cx="${px(i)}" cy="${py(p.v)}" r="3" fill="#0b7a6b"/><text x="${px(i)}" y="${py(p.v)-6}" font-size="10" text-anchor="middle">${p.v}</text>`).join('')}</svg></div>`}
+function doPrint(type){
+  const p=cur,t=todayStr(),by=byTest(p);
+  let h=`<div class="ph"><img src="${P.photo||DEFAULT_IMG}"><div><div style="font-size:22px;font-weight:bold">${esc(P.name)}</div><div>${esc(P.clinic||'')}${p.clinic&&!(P.clinic||'').includes(p.clinic)?' - فرع '+esc(p.clinic):''}</div></div><div style="margin-right:auto;text-align:left">${t}</div></div>
+   <div><b>${esc(p.name)}</b>${p.age?' · '+esc(p.age)+' سنة':''}${p.allergy?' · <span style="color:#b3362b">حساسية: '+esc(p.allergy)+'</span>':''}</div>`;
+  if(type==='rx'){h+=`<h3>Rx</h3><div style="white-space:pre-wrap;min-height:300px;font-size:19px;line-height:1.8">${esc($('prText').value)}</div>`+(p.follow?`<p>موعد المتابعة: <b>${esc(p.follow)}</b></p>`:'')}
+  else{
+    if(p.diag)h+=`<h3>التشخيص</h3><div>${esc(p.diag)}</div>`;if(p.meds)h+=`<h3>الأدوية المزمنة</h3><div>${esc(p.meds)}</div>`;
+    const names=Object.keys(by);
+    if(names.length){h+='<h3>النتائج</h3><table><tr><th>التحليل</th><th>آخر قيمة</th><th>السابقة</th><th>المعدل</th></tr>'+names.map(n=>{const a=by[n],l=a[a.length-1],pr=a.length>1?a[a.length-2]:null,s=stOf(n,l.v),r=ranges[n];
+      return `<tr><td>${esc(n)}</td><td${s?' style="color:#b3362b;font-weight:bold"':''}>${l.v} (${l.date})${s?(s>0?' ▲':' ▼'):''}</td><td>${pr?pr.v:'-'}</td><td>${r?r[0]+' - '+r[1]:'-'}</td></tr>`}).join('')+'</table><div>'+names.map(n=>chartSvg(n,by[n])).join('')+'</div>'}
+    const rd=[...(p.rads||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);if(rd.length)h+='<h3>الأشعة</h3>'+rd.map(x=>`<div style="margin:6px 0;page-break-inside:avoid"><b>${esc(x.date)} - ${esc(x.type)}</b>${x.text?': '+esc(x.text):''}${x.img?`<div><img src="${x.img}" style="max-width:48%;max-height:260px;border:1px solid #ccc"></div>`:''}</div>`).join('');
+    const v=[...(p.visits||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);if(v.length)h+='<h3>ملاحظات الكشف</h3>'+v.map(x=>`<div><b>${esc(x.date)}</b>: ${esc(x.text)}</div>`).join('');
+    if(p.follow)h+=`<p>موعد المتابعة: <b>${esc(p.follow)}</b></p>`;
+  }
+  $('print').innerHTML=h;window.print()}
+$('prGo').onclick=()=>doPrint($('prType').value);
+$('prType').onchange=()=>{if($('prType').value==='rx'&&!$('prText').value)$('prText').value=cur.meds||''};
+
+// ---------- settings: ranges and templates ----------
+function showCfg(){$('home').classList.add('hidden');$('file').classList.add('hidden');$('cfg').classList.remove('hidden');renderCfg()}
+function renderProf(){
+  $('profBox').innerHTML=`<label>اسم الدكتور</label><input id="pName" value="${esc(P.name)}"><label>اسم العيادة</label><input id="pClinic" value="${esc(P.clinic||'')}"><label>الفروع (افصل بفاصلة)</label><input id="pBr" value="${esc((P.branches||[]).join('، '))}"><label>تغيير الصورة</label><input type="file" id="pPhoto" accept="image/*"><label>رقم سري جديد (اتركه فارغاً لو لا تريد التغيير)</label><input id="pPin" type="password" inputmode="numeric"><p><button id="pSave">حفظ</button> <span class="muted" id="pMsg"></span></p>`;
+  $('pSave').onclick=async()=>{const n=$('pName').value.trim();if(!n)return;const np=$('pPin').value;if(np&&np.length<4){$('pMsg').textContent='الرقم السري قصير';return}
+    const ph=await readPhoto($('pPhoto').files[0]);P={name:n,clinic:$('pClinic').value.trim(),branches:splitBr($('pBr').value),photo:ph||P.photo||''};
+    await setMeta('profile',P);if(np)await setMeta('pin',await hash(np));applyProfile();$('pMsg').textContent='تم الحفظ'}
+}
+function renderCfg(){
+  renderProf();
+  $('rangeBox').innerHTML=Object.keys(ranges).map(n=>`<div class="row rg" style="margin:6px 0"><b class="grow">${esc(n)}</b><input data-n="${esc(n)}" data-k="0" value="${ranges[n][0]}" inputmode="decimal"><input data-n="${esc(n)}" data-k="1" value="${ranges[n][1]}" inputmode="decimal"><button class="del" data-rm="${esc(n)}">×</button></div>`).join('')+
+   `<div class="row rg"><input class="grow" id="rNew" placeholder="تحليل جديد" style="width:auto"><input id="rMin" placeholder="من" inputmode="decimal"><input id="rMax" placeholder="إلى" inputmode="decimal"><button id="rAdd">إضافة</button></div><p class="muted">القيم الافتراضية معدلات عامة للكبار، عدّلها حسب رأيك.</p>`;
+  document.querySelectorAll('#rangeBox input[data-n]').forEach(i=>i.onchange=async()=>{const v=parseFloat(i.value);if(isNaN(v))return;ranges[i.dataset.n][+i.dataset.k]=v;await setMeta('ranges',ranges)});
+  document.querySelectorAll('#rangeBox [data-rm]').forEach(b=>b.onclick=async()=>{delete ranges[b.dataset.rm];await setMeta('ranges',ranges);renderCfg()});
+  $('rAdd').onclick=async()=>{const n=$('rNew').value.trim(),a=parseFloat($('rMin').value),b=parseFloat($('rMax').value);if(!n||isNaN(a)||isNaN(b))return;ranges[n]=[a,b];await setMeta('ranges',ranges);renderCfg()};
+  $('tplBox').innerHTML=templates.map((t,i)=>`<div class="row" style="margin:6px 0"><b>${esc(t.name)}</b><span class="muted grow">${esc(t.text)}</span><button class="del" data-ti="${i}">×</button></div>`).join('')+'<p class="muted">لإضافة قالب: اكتب النص في خانة الروشتة داخل ملف أي مريض واضغط "حفظ النص كقالب".</p>';
+  document.querySelectorAll('#tplBox [data-ti]').forEach(b=>b.onclick=async()=>{templates.splice(+b.dataset.ti,1);await setMeta('templates',templates);fillTpl();renderCfg()});
+}
+$('cfgBtn').onclick=e=>{e.preventDefault();showCfg()};
+$('cfgBack').onclick=()=>{$('cfg').classList.add('hidden');showHome()};
+
+// ---------- backup / restore ----------
+const b64=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});
+async function checkBackup(){
+  const last=(await getMeta('lastBackup'))||(await getMeta('installed'));
+  $('bk').classList.toggle('hidden',Date.now()-last<7*DAY);
+}
+async function doBackup(){
+  const out={patients:await all('patients'),files:[],ranges,templates};
+  for(const f of await all('files'))out.files.push({...f,blob:await b64(f.blob)});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));
+  a.download='clinic-backup-'+todayStr()+'.json';a.click();
+  await setMeta('lastBackup',Date.now());checkBackup();
+}
+$('backupBtn').onclick=e=>{e.preventDefault();doBackup()};
+$('bkNow').onclick=doBackup;
+$('restoreBtn').onclick=e=>{e.preventDefault();$('restoreFile').click()};
+$('restoreFile').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;if(!confirm('الاسترجاع بيضيف البيانات للموجود. متأكد؟'))return;
+  const d=JSON.parse(await f.text());const map={};
+  for(const p of d.patients){const old=p.id;delete p.id;map[old]=await put('patients',p)}
+  for(const x of d.files){x.blob=await (await fetch(x.blob)).blob();x.pid=map[x.pid];delete x.id;await put('files',x)}
+  if(d.ranges){ranges=d.ranges;await setMeta('ranges',ranges)}if(d.templates){templates=d.templates;await setMeta('templates',templates)}
+  showHome();
+};
+
+openDB().then(async()=>{P=await getMeta('profile');if(!P)showSetup();else{applyProfile();showLock()}});
+let _ip=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();_ip=e;$('instWrap').classList.remove('hidden')});
+window.addEventListener('appinstalled',()=>{_ip=null;$('instWrap').classList.add('hidden')});
+$('instBtn').onclick=async e=>{e.preventDefault();if(!_ip)return;_ip.prompt();await _ip.userChoice;_ip=null;$('instWrap').classList.add('hidden')};
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
