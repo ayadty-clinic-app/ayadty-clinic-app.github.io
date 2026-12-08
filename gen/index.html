@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b7a6b">
+<title>مولّد أكواد التفعيل — عيادتي</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f1f6f5;color:#12302c;font-size:17px;line-height:1.6}
+main{max-width:560px;margin:0 auto;padding:18px 14px 60px}
+h1{font-size:22px;margin:6px 0 2px}
+.sub{color:#5d7b76;margin:0 0 16px;font-size:15px}
+section{background:#fff;border:1px solid #d7e6e2;border-radius:14px;padding:14px;margin:0 0 14px}
+h2{font-size:17px;margin:0 0 10px;color:#0b7a6b}
+label{display:block;font-size:15px;color:#3f5f5a;margin:10px 0 4px}
+input,select,textarea{width:100%;font-family:inherit;font-size:17px;padding:11px;border:1px solid #c6dbd6;border-radius:10px;background:#fbfffe;color:#12302c}
+textarea{resize:vertical}
+input[dir=ltr],textarea[dir=ltr]{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btn{flex:1 1 auto;min-height:46px;padding:12px 14px;border:0;border-radius:11px;background:#0b7a6b;color:#fff;font-size:17px;font-family:inherit;cursor:pointer}
+.btn.sec{background:#e7f2f0;color:#0b5f54;border:1px solid #c6dbd6}
+.btn.big{width:100%;margin-top:16px;font-weight:bold}
+.btn:disabled{opacity:.5}
+.msg{font-size:15px;margin:10px 0 0;min-height:1px}
+.ok{color:#0b7a6b}
+.bad{color:#b3362b}
+.note{font-size:14px;color:#5d7b76;margin:10px 0 0}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:#3f5f5a;margin:10px 0 0}
+.chk input{width:auto;margin:0}
+.hidden{display:none}
+#code{font-size:15px;word-break:break-all;min-height:110px}
+.info{font-size:15px;color:#3f5f5a;margin:0 0 10px}
+ul#hist{list-style:none;padding:0;margin:0;font-size:14px;color:#3f5f5a}
+ul#hist li{padding:8px 0;border-bottom:1px solid #eef5f3;display:flex;justify-content:space-between;gap:8px}
+ul#hist li:last-child{border-bottom:0}
+ul#hist small{color:#7d9793}
+</style>
+</head>
+<body>
+<main>
+<h1>مولّد أكواد التفعيل</h1>
+<p class="sub">عيادتي · يعمل على جهازك فقط</p>
+
+<section>
+  <h2>١) المفتاح الخاص</h2>
+  <textarea id="key" rows="3" dir="ltr" autocomplete="off" spellcheck="false" placeholder="الصق المفتاح الخاص هنا"></textarea>
+  <label class="chk"><input type="checkbox" id="remember" checked> احفظ المفتاح في هذا المتصفح</label>
+  <div class="row">
+    <button id="saveKey" class="btn">تحقّق من المفتاح</button>
+    <button id="forget" class="btn sec">امسح المفتاح من الجهاز</button>
+  </div>
+  <p id="keyMsg" class="msg"></p>
+  <p class="note">المفتاح يفضل على جهازك ولا يُرسل لأي مكان. لو اخترت الحفظ فهو محفوظ في متصفح هذا الجهاز فقط، وزر المسح يزيله.</p>
+</section>
+
+<section>
+  <h2>٢) بيانات الكود</h2>
+  <label for="doc">اسم الطبيب</label>
+  <input id="doc" placeholder="مثال: د. أحمد محمود" autocomplete="off">
+  <label for="dev">رقم الجهاز (من شاشة التفعيل في التطبيق)</label>
+  <input id="dev" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
+  <label for="dur">مدة الترخيص</label>
+  <select id="dur">
+    <option value="perm">دائم</option>
+    <option value="3650">١٠ سنوات</option>
+    <option value="730">سنتان</option>
+    <option value="365" selected>سنة</option>
+    <option value="180">٦ أشهر</option>
+    <option value="30">٣٠ يوم</option>
+    <option value="date">تاريخ محدد</option>
+  </select>
+  <div id="untilWrap" class="hidden">
+    <label for="until">ينتهي في</label>
+    <input type="date" id="until">
+  </div>
+  <button id="gen" class="btn big">إنشاء الكود</button>
+  <p id="genMsg" class="msg"></p>
+</section>
+
+<section id="out" class="hidden">
+  <h2>٣) الكود جاهز</h2>
+  <p id="outInfo" class="info"></p>
+  <textarea id="code" readonly rows="4" dir="ltr" spellcheck="false"></textarea>
+  <div class="row">
+    <button id="copy" class="btn">نسخ الكود</button>
+    <button id="copyMsg" class="btn sec">نسخ رسالة للطبيب</button>
+  </div>
+</section>
+
+<section id="histBox" class="hidden">
+  <h2>آخر الأكواد على هذا الجهاز</h2>
+  <ul id="hist"></ul>
+  <p class="note">محفوظة في هذا المتصفح فقط، لتقدر ترجع لأي كود عملته.</p>
+</section>
+</main>
+
+<script>
+/* ===== CORE START (منطق الترخيص نفسه الموجود في التطبيق) ===== */
+const B32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const b32e=bs=>{let b='';bs.forEach(x=>b+=x.toString(2).padStart(8,'0'));b+='0'.repeat((5-b.length%5)%5);let o='';for(let i=0;i<b.length;i+=5)o+=B32[parseInt(b.slice(i,i+5),2)];return o};
+const b32d=t=>{let b='';for(const c of t)b+=B32.indexOf(c).toString(2).padStart(5,'0');const o=[];for(let i=0;i+8<=b.length;i+=8)o.push(parseInt(b.slice(i,i+8),2));return new Uint8Array(o)};
+const cleanB32=s=>String(s||'').toUpperCase().replace(/[^A-Z2-7]/g,'');
+const LIC_PUB={"kty":"EC","crv":"P-256","x":"7Z9aMUCVMS2aURtPCFIu6tkX3ZbO9cZalVPKCbbzSng","y":"f1mnwxVO5O8LJQ6Q_HlNWLpxPSaStFfXJguVMsqruVI"};
+const LDAY=86400000,LEPOCH=Date.UTC(2020,0,1);
+
+/* P-256 رياضيات لاستخراج المفتاح العام من الجزء الخاص فقط */
+const PP=0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn;
+const PA=PP-3n;
+const PB=0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn;
+const PGX=0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n;
+const PGY=0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n;
+const PN=0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+const modp=a=>{const r=a%PP;return r<0n?r+PP:r};
+function invp(a){let g=modp(a),x=1n,z=0n,b=PP;while(b){const q=g/b;const t=g-q*b;g=b;b=t;const u=x-q*z;x=z;z=u}return modp(x)}
+function padd(P,Q){
+  if(!P)return Q;if(!Q)return P;
+  if(P[0]===Q[0]){if(modp(P[1]+Q[1])===0n)return null;const l=modp(modp(3n*P[0]*P[0]+PA)*invp(2n*P[1]));const x=modp(l*l-2n*P[0]);return [x,modp(l*(P[0]-x)-P[1])]}
+  const l=modp(modp(Q[1]-P[1])*invp(Q[0]-P[0]));const x=modp(l*l-P[0]-Q[0]);return [x,modp(l*(P[0]-x)-P[1])];
+}
+function pmul(k,P){let R=null;let K=modp(k);while(K>0n){if(K&1n)R=padd(R,P);P=padd(P,P);K>>=1n}return R}
+function bytesToHex(b){return [...b].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function hexToBig(h){return BigInt('0x'+h)}
+function bigToB64u(n,len){let h=n.toString(16);if(h.length%2)h='0'+h;while(h.length<len*2)h='0'+h;return b64uFromBytes(hexToBytes(h))}
+function hexToBytes(h){const o=new Uint8Array(h.length/2);for(let i=0;i<o.length;i++)o[i]=parseInt(h.substr(i*2,2),16);return o}
+function b64uFromBytes(b){let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function b64uToBytes(t){let s=String(t).replace(/-/g,'+').replace(/_/g,'/').replace(/\s/g,'');while(s.length%4)s+='=';const bin=atob(s);const o=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)o[i]=bin.charCodeAt(i);return o}
+function derivePubHex(dHex){
+  const P=pmul(hexToBig(dHex),[PGX,PGY]);
+  if(!P)throw new Error('bad key');
+  return {x:bigToB64u(P[0],32),y:bigToB64u(P[1],32)};
+}
+function derivePubB64u(d){
+  const b=b64uToBytes(d);
+  if(b.length!==32)throw new Error('طول المفتاح غير صحيح');
+  return derivePubHex(bytesToHex(b));
+}
+async function importKeyFromText(raw){
+  const t=String(raw||'').trim();
+  if(!t)throw new Error('الصق المفتاح الأول');
+  if(t.indexOf('BEGIN')>=0){
+    const b64=t.replace(/-----[^-]*-----/g,'').replace(/\s+/g,'');
+    const der=b64uToBytes(b64.replace(/\+/g,'-').replace(/\//g,'_'));
+    return await crypto.subtle.importKey('pkcs8',der,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+  }
+  if(t.charAt(0)==='{'){
+    let j;try{j=JSON.parse(t)}catch(e){throw new Error('صيغة المفتاح غير مفهومة')}
+    if(!j.d)throw new Error('المفتاح ناقص');
+    let x=j.x,y=j.y;
+    if(!x||!y){const p=derivePubB64u(j.d);x=p.x;y=p.y}
+    return await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:x,y:y,d:j.d}, {name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+  }
+  const flat=t.replace(/\s+/g,'');
+  let dHex=null;
+  if(/^[0-9a-fA-F]{64}$/.test(flat))dHex=flat.toLowerCase();
+  else{const b=b64uToBytes(flat);if(b.length===32)dHex=bytesToHex(b)}
+  if(!dHex)throw new Error('صيغة المفتاح غير مفهومة');
+  const p=derivePubHex(dHex);
+  return await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:p.x,y:p.y,d:b64uFromBytes(hexToBytes(dHex))},{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+}
+async function keyMatchesApp(key){
+  try{
+    const probe=new TextEncoder().encode('CLINIC1|probe');
+    const sig=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,probe));
+    const pub=await crypto.subtle.importKey('jwk',LIC_PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+    return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pub,sig,probe);
+  }catch(e){return false}
+}
+async function makeCode(key,idText,expDays){
+  const id=cleanB32(idText);
+  if(id.length!==16)throw new Error('رقم الجهاز لازم يكون ١٦ حرف من A-Z و2-7 (٤ مجموعات زي 7K3M-…)');
+  const idb=b32d(id);
+  const payload=new Uint8Array(12);
+  payload.set(idb.slice(0,10),0);
+  const e=Number(expDays)||0;
+  payload[10]=(e>>8)&255;payload[11]=e&255;
+  const msg=new Uint8Array([...new TextEncoder().encode('CLINIC1|'),...payload]);
+  const sig=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,msg));
+  if(sig.length!==64)throw new Error('خطأ في التوقيع');
+  const all=new Uint8Array(76);all.set(payload,0);all.set(sig,12);
+  return b32e(all);
+}
+function dayNumFromDate(d){return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-LEPOCH)/LDAY)}
+function dateFromDayNum(n){return new Date(LEPOCH+n*LDAY).toISOString().slice(0,10)}
+/* ===== CORE END ===== */
+
+(function(){
+  const $=id=>document.getElementById(id);
+  const KEYSTORE='ayadty.key', HIST='ayadty.issued';
+  let key=null;
+
+  function setMsg(el,txt,cls){el.textContent=txt;el.className='msg '+(cls||'')}
+
+  function loadStoredKey(){
+    try{const s=localStorage.getItem(KEYSTORE);if(s){$('key').value=s;return s}}catch(e){}
+    return '';
+  }
+  async function useKey(text,save){
+    setMsg($('keyMsg'),'جارٍ التحقق…','');
+    try{
+      const k=await importKeyFromText(text);
+      const ok=await keyMatchesApp(k);
+      if(!ok){key=null;setMsg($('keyMsg'),'المفتاح غير مطابق لمفتاح التطبيق','bad');return false}
+      key=k;
+      if(save){try{localStorage.setItem(KEYSTORE,text)}catch(e){}}
+      setMsg($('keyMsg'),'✓ المفتاح صحيح ومطابق للتطبيق','ok');
+      return true;
+    }catch(e){key=null;setMsg($('keyMsg'),e.message||'المفتاح غير صالح','bad');return false}
+  }
+  $('saveKey').onclick=async()=>{await useKey($('key').value.trim(),$('remember').checked)};
+  $('forget').onclick=()=>{
+    try{localStorage.removeItem(KEYSTORE)}catch(e){}
+    $('key').value='';key=null;
+    setMsg($('keyMsg'),'تم مسح المفتاح من هذا الجهاز','ok');
+  };
+  $('dur').onchange=()=>{
+    const v=$('dur').value;
+    $('untilWrap').classList.toggle('hidden',v!=='date');
+    if(v==='date'&&!$('until').value){
+      const d=new Date(Date.now()+365*LDAY);$('until').value=d.toISOString().slice(0,10);
+    }
+  };
+
+  function hist(){try{return JSON.parse(localStorage.getItem(HIST)||'[]')}catch(e){return []}}
+  function renderHist(){
+    const h=hist();
+    $('histBox').classList.toggle('hidden',h.length===0);
+    $('hist').innerHTML=h.slice(0,8).map(r=>'<li><span>'+r.doc+'<br><small dir="ltr">'+r.dev+'</small></span><span><small>'+r.exp+'</small></span></li>').join('');
+  }
+  function pushHist(r){const h=hist();h.unshift(r);try{localStorage.setItem(HIST,JSON.stringify(h.slice(0,50)))}catch(e){}renderHist()}
+
+  let lastCode='',lastInfo='';
+  $('gen').onclick=async()=>{
+    if(!key){const ok=await useKey($('key').value.trim(),$('remember').checked);if(!ok)return}
+    const dev=$('dev').value.trim();
+    const doc=$('doc').value.trim()||'بدون اسم';
+    let expDays=0,expText='دائم';
+    const dur=$('dur').value;
+    if(dur==='date'){
+      const v=$('until').value;
+      if(!v){setMsg($('genMsg'),'اختر التاريخ','bad');return}
+      const [yy,mm,dd]=v.split('-').map(Number);
+      expDays=Math.floor((Date.UTC(yy,mm-1,dd)-LEPOCH)/LDAY);
+      expText='حتى '+v;
+    }else if(dur!=='perm'){
+      expDays=Math.floor((Date.now()+Number(dur)*LDAY-LEPOCH)/LDAY);
+      expText='حتى '+dateFromDayNum(expDays);
+    }
+    if(expDays>65535){setMsg($('genMsg'),'المدة أطول من المسموح','bad');return}
+    try{
+      const code=await makeCode(key,dev,expDays);
+      lastCode=code;
+      lastInfo=doc+' — '+expText;
+      $('out').classList.remove('hidden');
+      $('outInfo').textContent=doc+' — '+expText;
+      $('code').value=code;
+      setMsg($('genMsg'),'','');
+      pushHist({doc:doc,dev:cleanB32(dev).replace(/(.{4})(?=.)/g,'$1-'),exp:expText,at:new Date().toISOString().slice(0,10)});
+      $('out').scrollIntoView({behavior:'smooth',block:'center'});
+    }catch(e){setMsg($('genMsg'),e.message||'تعذّر إنشاء الكود','bad')}
+  };
+  $('copy').onclick=async()=>{
+    try{await navigator.clipboard.writeText(lastCode);$('copy').textContent='تم النسخ'}catch(e){$('code').select();document.execCommand&&document.execCommand('copy');$('copy').textContent='تم النسخ'}
+  };
+  $('copyMsg').onclick=async()=>{
+    const msg='كود تفعيل تطبيق عيادتي:\n'+lastCode+'\n\nافتح التطبيق ← تفعيل التطبيق ← الصق الكود ← تفعيل.';
+    try{await navigator.clipboard.writeText(msg);$('copyMsg').textContent='تم النسخ'}catch(e){$('copyMsg').textContent='انسخ الكود من فوق'}
+  };
+
+  const stored=loadStoredKey();
+  if(stored)useKey(stored,false);
+  renderHist();
+})();
+</script>
+</body>
+</html>
