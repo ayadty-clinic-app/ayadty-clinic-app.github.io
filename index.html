@@ -245,7 +245,7 @@ function trendHtml(n,pts){
 function flagsOf(p){const out=[];const by=byTest(p);for(const n in by){const l=by[n][by[n].length-1],s=stOf(n,l.v);if(s)out.push({test:n,v:l.v,st:s,date:l.date})}return out}
 
 // ---------- license (offline, signature-based) ----------
-const LIC_PUBS=[{"kty": "EC", "crv": "P-256", "x": "7Z9aMUCVMS2aURtPCFIu6tkX3ZbO9cZalVPKCbbzSng", "y": "f1mnwxVO5O8LJQ6Q_HlNWLpxPSaStFfXJguVMsqruVI"}];
+const LIC_PUBS=[{"kty": "EC", "crv": "P-256", "x": "7Z9aMUCVMS2aURtPCFIu6tkX3ZbO9cZalVPKCbbzSng", "y": "f1mnwxVO5O8LJQ6Q_HlNWLpxPSaStFfXJguVMsqruVI"}, {"kty": "EC", "crv": "P-256", "x": "JWYRdBsx2QF0ZM4LDZAKbhAdJOkvtLp2h6h6E1Nch_U", "y": "HlbWYjk1mdQgeWwHU9aJahaLOSmhbUsdO1D0vRgaVmU"}];
 const TRIAL_DAYS=7,LDAY=86400000,LEPOCH=Date.UTC(2020,0,1);
 const B32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const b32e=bs=>{let b='';bs.forEach(x=>b+=x.toString(2).padStart(8,'0'));b+='0'.repeat((5-b.length%5)%5);let o='';for(let i=0;i<b.length;i+=5)o+=B32[parseInt(b.slice(i,i+5),2)];return o};
