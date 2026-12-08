@@ -52,7 +52,7 @@ ul#hist small{color:#7d9793}
     <button id="forget" class="btn sec">امسح المفتاح من الجهاز</button>
   </div>
   <p id="keyMsg" class="msg"></p>
-  <p class="note">المفتاح يفضل على جهازك ولا يُرسل لأي مكان. لو اخترت الحفظ فهو محفوظ في متصفح هذا الجهاز فقط، وزر المسح يزيله.</p>
+  <p class="note">المفتاح يفضل على جهازك ولا يُرسل لأي مكان. لو اخترت الحفظ فهو محفوظ في متصفح هذا الجهاز فقط، وزر المسح يزيله.<br>يقبل المفتاح زي ما هو: JWK أو PEM أو القيمة الخام.</p>
 </section>
 
 <section>
@@ -60,7 +60,7 @@ ul#hist small{color:#7d9793}
   <label for="doc">اسم الطبيب</label>
   <input id="doc" placeholder="مثال: د. أحمد محمود" autocomplete="off">
   <label for="dev">رقم الجهاز (من شاشة التفعيل في التطبيق)</label>
-  <input id="dev" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
+  <input id="dev" dir="ltr" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
   <label for="dur">مدة الترخيص</label>
   <select id="dur">
     <option value="perm">دائم</option>
@@ -87,6 +87,7 @@ ul#hist small{color:#7d9793}
     <button id="copy" class="btn">نسخ الكود</button>
     <button id="copyMsg" class="btn sec">نسخ رسالة للطبيب</button>
   </div>
+  <p class="note">لو التطبيق رفض الكود: راجع رقم الجهاز حرف حرف (الأسهل تنسخه بزر «نسخ» من شاشة التفعيل)، ولو ظهر «هذا الكود منتهي» اعمل كود بتاريخ أبعد.</p>
 </section>
 
 <section id="histBox" class="hidden">
@@ -136,8 +137,17 @@ function derivePubB64u(d){
   if(b.length!==32)throw new Error('طول المفتاح غير صحيح');
   return derivePubHex(bytesToHex(b));
 }
+const cleanInvisible=s=>String(s||'').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF\u00A0]/g,' ');
+function parseRawBytes(t){
+  const flat=cleanInvisible(t).replace(/\s+/g,'');
+  if(!flat)return null;
+  if(/^[0-9a-fA-F]+$/.test(flat)&&flat.length%2===0&&flat.length>=64){
+    try{return hexToBytes(flat)}catch(e){return null}
+  }
+  try{return b64uToBytes(flat)}catch(e){return null}
+}
 async function importKeyFromText(raw){
-  const t=String(raw||'').trim();
+  const t=cleanInvisible(raw).trim();
   if(!t)throw new Error('الصق المفتاح الأول');
   if(t.indexOf('BEGIN')>=0){
     const b64=t.replace(/-----[^-]*-----/g,'').replace(/\s+/g,'');
@@ -147,17 +157,23 @@ async function importKeyFromText(raw){
   if(t.charAt(0)==='{'){
     let j;try{j=JSON.parse(t)}catch(e){throw new Error('صيغة المفتاح غير مفهومة')}
     if(!j.d)throw new Error('المفتاح ناقص');
+    let dHex;
+    if(/^[0-9a-fA-F]{64}$/.test(String(j.d)))dHex=String(j.d);
+    else{const db=b64uToBytes(String(j.d));if(db.length!==32)throw new Error('طول المفتاح غير صحيح');dHex=bytesToHex(db)}
     let x=j.x,y=j.y;
-    if(!x||!y){const p=derivePubB64u(j.d);x=p.x;y=p.y}
-    return await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:x,y:y,d:j.d}, {name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+    if(!x||!y){const p=derivePubHex(dHex);x=p.x;y=p.y}
+    return await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:x,y:y,d:b64uFromBytes(hexToBytes(dHex))},{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
   }
-  const flat=t.replace(/\s+/g,'');
-  let dHex=null;
-  if(/^[0-9a-fA-F]{64}$/.test(flat))dHex=flat.toLowerCase();
-  else{const b=b64uToBytes(flat);if(b.length===32)dHex=bytesToHex(b)}
-  if(!dHex)throw new Error('صيغة المفتاح غير مفهومة');
-  const p=derivePubHex(dHex);
-  return await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:p.x,y:p.y,d:b64uFromBytes(hexToBytes(dHex))},{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+  const bytes=parseRawBytes(t);
+  if(!bytes)throw new Error('صيغة المفتاح غير مفهومة');
+  if(bytes.length===32){
+    const p=derivePubHex(bytesToHex(bytes));
+    return await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:p.x,y:p.y,d:b64uFromBytes(bytes)},{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+  }
+  if(bytes[0]===0x30){
+    try{return await crypto.subtle.importKey('pkcs8',bytes,{name:'ECDSA',namedCurve:'P-256'},false,['sign'])}catch(e){}
+  }
+  throw new Error('صيغة المفتاح غير مفهومة');
 }
 async function keyMatchesApp(key){
   try{
