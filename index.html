@@ -245,7 +245,7 @@ function trendHtml(n,pts){
 function flagsOf(p){const out=[];const by=byTest(p);for(const n in by){const l=by[n][by[n].length-1],s=stOf(n,l.v);if(s)out.push({test:n,v:l.v,st:s,date:l.date})}return out}
 
 // ---------- license (offline, signature-based) ----------
-const LIC_PUB={"kty": "EC", "crv": "P-256", "x": "7Z9aMUCVMS2aURtPCFIu6tkX3ZbO9cZalVPKCbbzSng", "y": "f1mnwxVO5O8LJQ6Q_HlNWLpxPSaStFfXJguVMsqruVI"};
+const LIC_PUBS=[{"kty": "EC", "crv": "P-256", "x": "7Z9aMUCVMS2aURtPCFIu6tkX3ZbO9cZalVPKCbbzSng", "y": "f1mnwxVO5O8LJQ6Q_HlNWLpxPSaStFfXJguVMsqruVI"}];
 const TRIAL_DAYS=7,LDAY=86400000,LEPOCH=Date.UTC(2020,0,1);
 const B32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const b32e=bs=>{let b='';bs.forEach(x=>b+=x.toString(2).padStart(8,'0'));b+='0'.repeat((5-b.length%5)%5);let o='';for(let i=0;i<b.length;i+=5)o+=B32[parseInt(b.slice(i,i+5),2)];return o};
@@ -264,10 +264,14 @@ async function licVerify(code){
     const bs=b32d(cleanB32(code));if(bs.length<76)return null;
     const payload=bs.slice(0,12),sig=bs.slice(12,76),mine=b32d(IID).slice(0,10);
     for(let i=0;i<10;i++)if(payload[i]!==mine[i])return null;
-    const key=await crypto.subtle.importKey('jwk',LIC_PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
     const msg=new Uint8Array([...new TextEncoder().encode('CLINIC1|'),...payload]);
-    if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,sig,msg))return null;
-    return {exp:payload[10]*256+payload[11]};
+    for(const jwk of LIC_PUBS){
+      try{
+        const key=await crypto.subtle.importKey('jwk',jwk,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+        if(await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,sig,msg))return {exp:payload[10]*256+payload[11]};
+      }catch(e){}
+    }
+    return null;
   }catch(e){return null}
 }
 async function licStatus(){
