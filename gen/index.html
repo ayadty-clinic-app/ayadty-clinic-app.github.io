@@ -276,13 +276,16 @@ function dateFromDayNum(n){return new Date(LEPOCH+n*LDAY).toISOString().slice(0,
       $('out').scrollIntoView({behavior:'smooth',block:'center'});
     }catch(e){setMsg($('genMsg'),e.message||'تعذّر إنشاء الكود','bad')}
   };
-  $('copy').onclick=async()=>{
-    try{await navigator.clipboard.writeText(lastCode);$('copy').textContent='تم النسخ'}catch(e){$('code').select();document.execCommand&&document.execCommand('copy');$('copy').textContent='تم النسخ'}
-  };
-  $('copyMsg').onclick=async()=>{
-    const msg='كود تفعيل تطبيق عيادتي:\n'+lastCode+'\n\nافتح التطبيق ← تفعيل التطبيق ← الصق الكود ← تفعيل.';
-    try{await navigator.clipboard.writeText(msg);$('copyMsg').textContent='تم النسخ'}catch(e){$('copyMsg').textContent='انسخ الكود من فوق'}
-  };
+  async function copyText(txt,btn){
+    let ok=false;
+    try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(txt);ok=true}}catch(e){}
+    if(!ok){
+      try{const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.top='0';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,txt.length);ok=document.execCommand('copy');document.body.removeChild(ta)}catch(e){ok=false}
+    }
+    btn.textContent=ok?'تم النسخ':'انسخ يدويًا من الصندوق';
+  }
+  $('copy').onclick=()=>copyText(lastCode,$('copy'));
+  $('copyMsg').onclick=()=>copyText('كود تفعيل تطبيق عيادتي:\n'+lastCode+'\n\nافتح التطبيق ← تفعيل التطبيق ← الصق الكود ← تفعيل.',$('copyMsg'));
 
   const stored=loadStoredKey();
   if(stored)useKey(stored,false);
