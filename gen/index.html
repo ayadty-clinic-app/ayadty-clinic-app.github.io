@@ -26,16 +26,21 @@ input[dir=ltr],textarea[dir=ltr]{font-family:ui-monospace,Menlo,Consolas,monospa
 .msg{font-size:15px;margin:10px 0 0;min-height:1px}
 .ok{color:#0b7a6b}
 .bad{color:#b3362b}
+.warn{color:#9a6a00}
 .note{font-size:14px;color:#5d7b76;margin:10px 0 0}
 .chk{display:flex;align-items:center;gap:8px;font-size:15px;color:#3f5f5a;margin:10px 0 0}
 .chk input{width:auto;margin:0}
 .hidden{display:none}
 #code{font-size:15px;word-break:break-all;min-height:110px}
 .info{font-size:15px;color:#3f5f5a;margin:0 0 10px}
+.badge{display:inline-block;font-size:14px;padding:3px 9px;border-radius:20px;margin:0 0 6px}
+.badge.good{background:#e3f3f0;color:#0b6b5e}
+.badge.wait{background:#fff3d6;color:#8a5f00}
 ul#hist{list-style:none;padding:0;margin:0;font-size:14px;color:#3f5f5a}
 ul#hist li{padding:8px 0;border-bottom:1px solid #eef5f3;display:flex;justify-content:space-between;gap:8px}
 ul#hist li:last-child{border-bottom:0}
 ul#hist small{color:#7d9793}
+.pub{font-size:13px;word-break:break-all;background:#f5fbfa;border:1px dashed #bcd8d3;border-radius:10px;padding:9px;margin:8px 0 0;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace}
 </style>
 </head>
 <body>
@@ -44,15 +49,48 @@ ul#hist small{color:#7d9793}
 <p class="sub">عيادتي · يعمل على جهازك فقط</p>
 
 <section>
-  <h2>١) المفتاح الخاص</h2>
-  <textarea id="key" rows="3" dir="ltr" autocomplete="off" spellcheck="false" placeholder="الصق المفتاح الخاص هنا"></textarea>
-  <label class="chk"><input type="checkbox" id="remember" checked> احفظ المفتاح في هذا المتصفح</label>
-  <div class="row">
-    <button id="saveKey" class="btn">تحقّق من المفتاح</button>
-    <button id="forget" class="btn sec">امسح المفتاح من الجهاز</button>
+  <h2>١) المفتاح</h2>
+
+  <div id="noKey">
+    <p class="note" style="margin-top:0">مفيش مفتاح محفوظ على الجهاز ده. اعمل مفتاح جديد خاص بك، أو الصق مفتاح عندك.</p>
+    <div class="row">
+      <button id="genKey" class="btn">اعمل مفتاح جديد</button>
+      <button id="pasteKeyBtn" class="btn sec">عندي مفتاح</button>
+    </div>
   </div>
+
+  <div id="hasKey" class="hidden">
+    <div id="trustBadge" class="badge wait">جارٍ التحقق من التطبيق…</div>
+    <p class="note" style="margin-top:0">المفتاح محفوظ في متصفح هذا الجهاز فقط، ومش بيتبعت لأي مكان.</p>
+    <div class="row">
+      <button id="showKey" class="btn sec">اعرض مفتاحي</button>
+      <button id="backup" class="btn sec">نزّل نسخة احتياطية</button>
+      <button id="forget" class="btn sec">امسح المفتاح</button>
+    </div>
+    <div id="showKeyBox" class="hidden">
+      <label for="myKey">مفتاحك الخاص — محدش يشوفه غيرك</label>
+      <textarea id="myKey" rows="4" dir="ltr" readonly spellcheck="false"></textarea>
+      <div class="row"><button id="copyKey" class="btn sec">انسخ المفتاح</button></div>
+      <p class="note">خليه في مكان آمن. لو مسحته من هنا ومفيش نسخة احتياطية، مش هيبان تاني.</p>
+    </div>
+    <div id="pubBox" class="hidden">
+      <p class="note" style="margin-bottom:4px">المفتاح العام (مش سري): ابعته لإنستنكت مرة واحدة عشان يتفعّل في التطبيق.</p>
+      <p class="pub" id="pubText"></p>
+      <div class="row"><button id="copyPub" class="btn sec">انسخ المفتاح العام</button></div>
+    </div>
+  </div>
+
+  <div id="pasteBox" class="hidden">
+    <label for="key">المفتاح الخاص</label>
+    <textarea id="key" rows="3" dir="ltr" autocomplete="off" spellcheck="false" placeholder="الصق المفتاح هنا"></textarea>
+    <div class="row">
+      <button id="useKey" class="btn">تحقّق واحفظ</button>
+      <button id="cancelPaste" class="btn sec">إلغاء</button>
+    </div>
+    <p class="note">يقبل المفتاح زي ما هو: JWK أو PEM أو القيمة الخام.</p>
+  </div>
+
   <p id="keyMsg" class="msg"></p>
-  <p class="note">المفتاح يفضل على جهازك ولا يُرسل لأي مكان. لو اخترت الحفظ فهو محفوظ في متصفح هذا الجهاز فقط، وزر المسح يزيله.<br>يقبل المفتاح زي ما هو: JWK أو PEM أو القيمة الخام.</p>
 </section>
 
 <section>
@@ -152,7 +190,7 @@ async function importKeyFromText(raw){
   if(t.indexOf('BEGIN')>=0){
     const b64=t.replace(/-----[^-]*-----/g,'').replace(/\s+/g,'');
     const der=b64uToBytes(b64.replace(/\+/g,'-').replace(/\//g,'_'));
-    return await crypto.subtle.importKey('pkcs8',der,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+    return await crypto.subtle.importKey('pkcs8',der,{name:'ECDSA',namedCurve:'P-256'},true,['sign']);
   }
   if(t.charAt(0)==='{'){
     let j;try{j=JSON.parse(t)}catch(e){throw new Error('صيغة المفتاح غير مفهومة')}
@@ -162,26 +200,39 @@ async function importKeyFromText(raw){
     else{const db=b64uToBytes(String(j.d));if(db.length!==32)throw new Error('طول المفتاح غير صحيح');dHex=bytesToHex(db)}
     let x=j.x,y=j.y;
     if(!x||!y){const p=derivePubHex(dHex);x=p.x;y=p.y}
-    return await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:x,y:y,d:b64uFromBytes(hexToBytes(dHex))},{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+    return await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:x,y:y,d:b64uFromBytes(hexToBytes(dHex))},{name:'ECDSA',namedCurve:'P-256'},true,['sign']);
   }
   const bytes=parseRawBytes(t);
   if(!bytes)throw new Error('صيغة المفتاح غير مفهومة');
   if(bytes.length===32){
     const p=derivePubHex(bytesToHex(bytes));
-    return await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:p.x,y:p.y,d:b64uFromBytes(bytes)},{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+    return await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:p.x,y:p.y,d:b64uFromBytes(bytes)},{name:'ECDSA',namedCurve:'P-256'},true,['sign']);
   }
   if(bytes[0]===0x30){
-    try{return await crypto.subtle.importKey('pkcs8',bytes,{name:'ECDSA',namedCurve:'P-256'},false,['sign'])}catch(e){}
+    try{return await crypto.subtle.importKey('pkcs8',bytes,{name:'ECDSA',namedCurve:'P-256'},true,['sign'])}catch(e){}
   }
   throw new Error('صيغة المفتاح غير مفهومة');
 }
-async function keyMatchesApp(key){
+async function newKeypair(){
+  const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  const jwk=await crypto.subtle.exportKey('jwk',kp.privateKey);
+  return {jwk:{kty:'EC',crv:'P-256',x:jwk.x,y:jwk.y,d:jwk.d}, pub:{kty:'EC',crv:'P-256',x:jwk.x,y:jwk.y}};
+}
+async function pubOfKey(key){
+  try{const j=await crypto.subtle.exportKey('jwk',key);return {kty:'EC',crv:'P-256',x:j.x,y:j.y}}catch(e){return null}
+}
+async function keyMatchesAny(key,list){
   try{
     const probe=new TextEncoder().encode('CLINIC1|probe');
     const sig=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,probe));
-    const pub=await crypto.subtle.importKey('jwk',LIC_PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
-    return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pub,sig,probe);
-  }catch(e){return false}
+    for(const jwk of list){
+      try{
+        const pub=await crypto.subtle.importKey('jwk',jwk,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+        if(await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pub,sig,probe))return true;
+      }catch(e){}
+    }
+  }catch(e){}
+  return false;
 }
 async function makeCode(key,idText,expDays){
   const id=cleanB32(idText);
@@ -197,39 +248,134 @@ async function makeCode(key,idText,expDays){
   const all=new Uint8Array(76);all.set(payload,0);all.set(sig,12);
   return b32e(all);
 }
-function dayNumFromDate(d){return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-LEPOCH)/LDAY)}
 function dateFromDayNum(n){return new Date(LEPOCH+n*LDAY).toISOString().slice(0,10)}
+const AR_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function dateLabelFromParts(y,m,d){return d+' '+AR_MONTHS[m-1]+' '+y}
+function dateLabelFromIso(iso){const [y,m,d]=String(iso).split('-').map(Number);return dateLabelFromParts(y,m,d)}
+function dateLabelFromDayNum(n){const t=new Date(LEPOCH+n*LDAY);return dateLabelFromParts(t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate())}
 /* ===== CORE END ===== */
 
 (function(){
   const $=id=>document.getElementById(id);
-  const KEYSTORE='ayadty.key', HIST='ayadty.issued';
-  let key=null;
+  const KEYSTORE='ayadty.key', HIST='ayadty.issued', APPURL='https://ayadty-clinic-app.github.io/index.html';
+  let key=null, keyText='', trusted=[LIC_PUB], trustKnown=false, myPub=null;
 
   function setMsg(el,txt,cls){el.textContent=txt;el.className='msg '+(cls||'')}
+  function show(id,on){$(id).classList.toggle('hidden',!on)}
 
-  function loadStoredKey(){
-    try{const s=localStorage.getItem(KEYSTORE);if(s){$('key').value=s;return s}}catch(e){}
-    return '';
+  async function copyText(txt,btn){
+    let ok=false;
+    try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(txt);ok=true}}catch(e){}
+    if(!ok){
+      try{const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.top='0';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,txt.length);ok=document.execCommand('copy');document.body.removeChild(ta)}catch(e){ok=false}
+    }
+    if(btn)btn.textContent=ok?'تم النسخ':'انسخ يدويًا من الصندوق';
   }
-  async function useKey(text,save){
+
+  /* ---- trusted keys published in the live app ---- */
+  async function loadTrusted(){
+    try{
+      const r=await fetch(APPURL+'?t='+Date.now(),{cache:'no-store'});
+      const html=await r.text();
+      let list=null;
+      const m=html.match(/const LIC_PUBS=(\[[\s\S]*?\]);/);
+      if(m){try{list=JSON.parse(m[1])}catch(e){list=null}}
+      if(!list){
+        const m2=html.match(/const LIC_PUB=(\{[\s\S]*?\});/);
+        if(m2){try{list=[JSON.parse(m2[1])]}catch(e){list=null}}
+      }
+      if(Array.isArray(list)&&list.length){trusted=list;trustKnown=true}
+    }catch(e){trustKnown=false}
+  }
+  function isTrusted(pub){
+    if(!pub)return false;
+    return trusted.some(k=>k&&k.x===pub.x&&k.y===pub.y);
+  }
+  function renderTrust(){
+    const b=$('trustBadge');
+    if(!key){b.className='badge wait hidden';return}
+    b.classList.remove('hidden');
+    if(!trustKnown){b.className='badge wait';b.textContent='مش عارف أتأكد من التطبيق (مفيش إنترنت)';show('pubBox',true);return}
+    if(isTrusted(myPub)){b.className='badge good';b.textContent='✓ مفتاحك مفعّل في التطبيق';show('pubBox',false)}
+    else{b.className='badge wait';b.textContent='⚠ مفتاحك لسه مش مفعّل في التطبيق';show('pubBox',true);$('pubText').textContent=JSON.stringify(myPub)}
+  }
+
+  /* ---- key state ---- */
+  function render(){
+    const has=!!key;
+    show('hasKey',has);show('noKey',!has);
+    if(has){
+      $('myKey').value=keyText||'';
+      myPub=myPub||null;
+    }
+    renderTrust();
+  }
+  async function adopt(text,store){
     setMsg($('keyMsg'),'جارٍ التحقق…','');
     try{
       const k=await importKeyFromText(text);
-      const ok=await keyMatchesApp(k);
-      if(!ok){key=null;setMsg($('keyMsg'),'المفتاح غير مطابق لمفتاح التطبيق','bad');return false}
-      key=k;
-      if(save){try{localStorage.setItem(KEYSTORE,text)}catch(e){}}
+      const ok=await keyMatchesAny(k,trusted);
+      if(!ok){
+        // still allow a brand-new key the app has not been told about yet, but say so
+        const pub=await pubOfKey(k);
+        key=k;keyText=text;myPub=pub;
+        if(store){try{localStorage.setItem(KEYSTORE,text)}catch(e){}}
+        render();
+        setMsg($('keyMsg'),'المفتاح اتحفظ. التطبيق لسه مش عارفه — لازم يتفعّل الأول.','warn');
+        return true;
+      }
+      key=k;keyText=text;myPub=await pubOfKey(k);
+      if(store){try{localStorage.setItem(KEYSTORE,text)}catch(e){}}
+      render();
       setMsg($('keyMsg'),'✓ المفتاح صحيح ومطابق للتطبيق','ok');
       return true;
     }catch(e){key=null;setMsg($('keyMsg'),e.message||'المفتاح غير صالح','bad');return false}
   }
-  $('saveKey').onclick=async()=>{await useKey($('key').value.trim(),$('remember').checked)};
+
+  $('genKey').onclick=async()=>{
+    setMsg($('keyMsg'),'جارٍ إنشاء مفتاح جديد…','');
+    try{
+      const {jwk,pub}=await newKeypair();
+      const text=JSON.stringify(jwk);
+      key=await importKeyFromText(text);keyText=text;myPub=pub;
+      try{localStorage.setItem(KEYSTORE,text)}catch(e){}
+      show('showKeyBox',true);
+      render();
+      $('myKey').value=text;
+      setMsg($('keyMsg'),'اتعمل مفتاح جديد على جهازك. نزّل نسخة احتياطية قبل أي حاجة، وبعدين ابعت المفتاح العام لإنستنكت عشان يتفعّل في التطبيق.','warn');
+    }catch(e){setMsg($('keyMsg'),e.message||'تعذّر إنشاء المفتاح','bad')}
+  };
+
+  $('pasteKeyBtn').onclick=()=>{show('pasteBox',true);$('key').focus()};
+  $('cancelPaste').onclick=()=>{show('pasteBox',false);setMsg($('keyMsg'),'','')};
+  $('useKey').onclick=async()=>{
+    const ok=await adopt($('key').value.trim(),true);
+    if(ok)show('pasteBox',false);
+  };
+  $('showKey').onclick=()=>{show('showKeyBox',!$('showKeyBox').classList.contains('hidden'));$('myKey').value=keyText||''};
+  $('copyKey').onclick=()=>copyText(keyText,$('copyKey'));
+  $('copyPub').onclick=()=>copyText(JSON.stringify(myPub),$('copyPub'));
+  $('backup').onclick=()=>{
+    const txt='مفتاح توقيع أكواد عيادتي\nاحتفظ بالملف ده في مكان آمن، ومتشاركوش مع حد.\n\n'+keyText+'\n\nالمفتاح العام:\n'+JSON.stringify(myPub)+'\n';
+    try{
+      const blob=new Blob([txt],{type:'text/plain;charset=utf-8'});
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download='ayadty-license-key.txt';
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      setMsg($('keyMsg'),'نزّل الملف. احفظه في مكان آمن (Files أو Google Drive).','ok');
+    }catch(e){copyText(txt,$('backup'))}
+  };
   $('forget').onclick=()=>{
     try{localStorage.removeItem(KEYSTORE)}catch(e){}
-    $('key').value='';key=null;
+    key=null;keyText='';myPub=null;
+    show('showKeyBox',false);show('pubBox',false);
+    render();
     setMsg($('keyMsg'),'تم مسح المفتاح من هذا الجهاز','ok');
   };
+
+  /* ---- codes ---- */
   $('dur').onchange=()=>{
     const v=$('dur').value;
     $('untilWrap').classList.toggle('hidden',v!=='date');
@@ -237,18 +383,17 @@ function dateFromDayNum(n){return new Date(LEPOCH+n*LDAY).toISOString().slice(0,
       const d=new Date(Date.now()+365*LDAY);$('until').value=d.toISOString().slice(0,10);
     }
   };
-
   function hist(){try{return JSON.parse(localStorage.getItem(HIST)||'[]')}catch(e){return []}}
   function renderHist(){
     const h=hist();
-    $('histBox').classList.toggle('hidden',h.length===0);
+    show('histBox',h.length>0);
     $('hist').innerHTML=h.slice(0,8).map(r=>'<li><span>'+r.doc+'<br><small dir="ltr">'+r.dev+'</small></span><span><small>'+r.exp+'</small></span></li>').join('');
   }
   function pushHist(r){const h=hist();h.unshift(r);try{localStorage.setItem(HIST,JSON.stringify(h.slice(0,50)))}catch(e){}renderHist()}
 
-  let lastCode='',lastInfo='';
+  let lastCode='';
   $('gen').onclick=async()=>{
-    if(!key){const ok=await useKey($('key').value.trim(),$('remember').checked);if(!ok)return}
+    if(!key){setMsg($('genMsg'),'مفيش مفتاح محفوظ. اعمل مفتاح جديد أو الصق مفتاحك فوق.','bad');return}
     const dev=$('dev').value.trim();
     const doc=$('doc').value.trim()||'بدون اسم';
     let expDays=0,expText='دائم';
@@ -258,17 +403,16 @@ function dateFromDayNum(n){return new Date(LEPOCH+n*LDAY).toISOString().slice(0,
       if(!v){setMsg($('genMsg'),'اختر التاريخ','bad');return}
       const [yy,mm,dd]=v.split('-').map(Number);
       expDays=Math.floor((Date.UTC(yy,mm-1,dd)-LEPOCH)/LDAY);
-      expText='حتى '+v;
+      expText='حتى '+dateLabelFromParts(yy,mm,dd);
     }else if(dur!=='perm'){
       expDays=Math.floor((Date.now()+Number(dur)*LDAY-LEPOCH)/LDAY);
-      expText='حتى '+dateFromDayNum(expDays);
+      expText='حتى '+dateLabelFromDayNum(expDays);
     }
     if(expDays>65535){setMsg($('genMsg'),'المدة أطول من المسموح','bad');return}
     try{
       const code=await makeCode(key,dev,expDays);
       lastCode=code;
-      lastInfo=doc+' — '+expText;
-      $('out').classList.remove('hidden');
+      show('out',true);
       $('outInfo').textContent=doc+' — '+expText;
       $('code').value=code;
       setMsg($('genMsg'),'','');
@@ -276,20 +420,24 @@ function dateFromDayNum(n){return new Date(LEPOCH+n*LDAY).toISOString().slice(0,
       $('out').scrollIntoView({behavior:'smooth',block:'center'});
     }catch(e){setMsg($('genMsg'),e.message||'تعذّر إنشاء الكود','bad')}
   };
-  async function copyText(txt,btn){
-    let ok=false;
-    try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(txt);ok=true}}catch(e){}
-    if(!ok){
-      try{const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.top='0';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,txt.length);ok=document.execCommand('copy');document.body.removeChild(ta)}catch(e){ok=false}
-    }
-    btn.textContent=ok?'تم النسخ':'انسخ يدويًا من الصندوق';
-  }
   $('copy').onclick=()=>copyText(lastCode,$('copy'));
   $('copyMsg').onclick=()=>copyText('كود تفعيل تطبيق عيادتي:\n'+lastCode+'\n\nافتح التطبيق ← تفعيل التطبيق ← الصق الكود ← تفعيل.',$('copyMsg'));
 
-  const stored=loadStoredKey();
-  if(stored)useKey(stored,false);
-  renderHist();
+  /* ---- boot ---- */
+  (async()=>{
+    let stored='';
+    try{stored=localStorage.getItem(KEYSTORE)||''}catch(e){}
+    await loadTrusted();
+    if(stored){
+      try{key=await importKeyFromText(stored);keyText=stored;myPub=await pubOfKey(key)}catch(e){key=null}
+    }
+    render();
+    if(key){
+      if(isTrusted(myPub))setMsg($('keyMsg'),'✓ المفتاح جاهز ومفعّل في التطبيق','ok');
+      else if(trustKnown)setMsg($('keyMsg'),'المفتاح محفوظ، بس التطبيق لسه مش مفعّله. ابعت المفتاح العام لإنستنكت.','warn');
+    }
+    renderHist();
+  })();
 })();
 </script>
 </body>
