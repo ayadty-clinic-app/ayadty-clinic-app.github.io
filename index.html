@@ -56,6 +56,17 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
 #print table{width:100%;border-collapse:collapse}
 #print td,#print th{border:1px solid #bbb;padding:6px;text-align:right}
 @media print{body>*:not(#print){display:none!important}#print{display:block!important}body{background:#fff}}
+
+/* ---------- full-screen viewer (روشتة / تحاليل / أشعة) ---------- */
+.vw{position:fixed;inset:0;z-index:9998;background:#101614;display:flex;flex-direction:column}
+.vw[hidden]{display:none}
+.vw-bar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0b7a6b;color:#fff}
+.vw-bar .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.vw-bar button{padding:9px 13px;font-size:17px;line-height:1;border-radius:8px;background:#0a6a5d;color:#fff;border:0}
+.vw-bar button.x{background:#b3362b;font-weight:bold}
+.vw-stage{flex:1 1 auto;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;background:#101614}
+.vw-stage img{max-width:100%;max-height:100%;transform-origin:center center;will-change:transform;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;touch-action:none}
+.vw-stage iframe{width:100%;height:100%;border:0;background:#fff}
 </style>
 </head>
 <body>
@@ -200,6 +211,18 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
 </main>
 </div>
 <div id="print"></div>
+
+<div id="vw" class="vw" hidden>
+  <div class="vw-bar">
+    <button class="x" id="vwX" aria-label="إغلاق">&#10005;</button>
+    <div class="grow" id="vwName"></div>
+    <button id="vwIn" aria-label="تكبير">+</button>
+    <button id="vwOut" aria-label="تصغير">&minus;</button>
+    <button id="vwFit">ملء</button>
+    <button id="vwTab" class="hidden">فتح في تاب</button>
+  </div>
+  <div class="vw-stage" id="vwStage"></div>
+</div>
 
 <script>
 let CLINICS=[],P=null;
@@ -470,8 +493,7 @@ async function renderFiles(){
       const f=await req(tx('files').get(id));const url=URL.createObjectURL(f.blob);
       if(b.dataset.a==='rm'){if(confirm('حذف؟')){await del('files',id);renderFiles()}}
       else if(b.dataset.a==='dl'){const a=document.createElement('a');a.href=url;a.download=f.name;a.click()}
-      else{const pv=card.querySelector('.pv');
-        pv.innerHTML=f.blob.type.startsWith('image/')?`<img class="thumb" src="${url}">`:`<iframe src="${url}" style="width:100%;height:420px;border:0;margin-top:8px"></iframe>`}
+      else{vwOpen(url,f.blob.type,f.name||'')}
     });
   });
 }
@@ -499,7 +521,7 @@ function renderRads(){
   const v=[...cur.rads].map((x,i)=>({...x,i})).sort((a,b)=>b.date.localeCompare(a.date));
   $('radList').innerHTML=v.map(x=>`<div class="card"><div class="row"><b class="grow">${esc(x.date)} <span class="badge">${esc(x.type)}</span></b><button class="del" data-i="${x.i}">حذف</button></div><div style="white-space:pre-wrap">${esc(x.text||'')}</div>${x.img?`<img class="thumb" src="${x.img}" data-big="1" style="cursor:zoom-in">`:''}</div>`).join('')||'<p class="muted">لا يوجد</p>';
   document.querySelectorAll('#radList button').forEach(b=>b.onclick=()=>{if(confirm('حذف؟')){cur.rads.splice(+b.dataset.i,1);save();renderRads()}});
-  document.querySelectorAll('#radList img[data-big]').forEach(i=>i.onclick=()=>{const w=window.open();if(w){w.document.write('<img style="max-width:100%" src="'+i.src+'">')}});
+  document.querySelectorAll('#radList img[data-big]').forEach(i=>i.onclick=()=>vwOpen(i.src,'image/jpeg','أشعة'));
 }
 $('rAddBtn').onclick=async()=>{const t=$('rText').value.trim(),f=$('rImg').files[0];if(!t&&!f)return alert('اكتب النتيجة أو اختار صورة');
   const img=await resizeImg(f);cur.rads.push({date:$('rDate').value||todayStr(),type:$('rType').value,text:t,img});$('rText').value='';$('rImg').value='';await save();renderRads()};
@@ -618,6 +640,89 @@ $('restoreFile').onchange=async e=>{
   if(d.ranges){ranges=d.ranges;await setMeta('ranges',ranges)}if(d.templates){templates=d.templates;await setMeta('templates',templates)}if(d.remTpl){remTpl=d.remTpl;await setMeta('remTpl',remTpl)}
   showHome();
 };
+
+// ---------- full-screen viewer with zoom (روشتة / تحاليل / أشعة) ----------
+const VW={s:1,tx:0,ty:0,img:null,src:'',pts:new Map(),drag:null,pinch:null,open:false,pinched:false,lastTap:0,lastPt:null};
+function vwApply(){if(VW.img)VW.img.style.transform='translate('+VW.tx+'px,'+VW.ty+'px) scale('+VW.s+')'}
+function vwClamp(){const im=VW.img;if(!im)return;const w=im.clientWidth,h=im.clientHeight;
+  const mx=Math.max(0,(VW.s-1)*w/2),my=Math.max(0,(VW.s-1)*h/2);
+  VW.tx=Math.max(-mx,Math.min(mx,VW.tx));VW.ty=Math.max(-my,Math.min(my,VW.ty))}
+function vwZoomAt(ns,px,py){const im=VW.img;if(!im)return;
+  ns=Math.max(1,Math.min(6,ns));const k=ns/VW.s;if(Math.abs(k-1)<1e-4)return;
+  const r=$('vwStage').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  VW.tx=px-cx-k*(px-cx-VW.tx);VW.ty=py-cy-k*(py-cy-VW.ty);VW.s=ns;
+  if(VW.s<1.001){VW.s=1;VW.tx=0;VW.ty=0}
+  vwClamp();vwApply()}
+function vwFit(){VW.s=1;VW.tx=0;VW.ty=0;vwApply()}
+function vwOpen(src,type,name){
+  const box=$('vw'),stage=$('vwStage');
+  const pdf=/pdf/i.test(type||'')||/\.pdf($|\?)/i.test(name||'');
+  VW.img=null;VW.src=src;VW.s=1;VW.tx=0;VW.ty=0;VW.pts.clear();VW.drag=null;VW.pinch=null;VW.pinched=false;VW.lastTap=0;
+  stage.innerHTML='';
+  if(pdf){
+    const fr=document.createElement('iframe');fr.src=src+'#view=FitH';fr.title=name||'PDF';stage.appendChild(fr);
+  }else{
+    const im=document.createElement('img');im.src=src;im.alt=name||'';im.draggable=false;
+    im.onload=()=>{vwFit()};stage.appendChild(im);VW.img=im;
+  }
+  $('vwName').textContent=name||'';
+  ['vwIn','vwOut','vwFit'].forEach(id=>$(id).classList.toggle('hidden',pdf));
+  $('vwTab').classList.toggle('hidden',!pdf);
+  box.hidden=false;VW.open=true;document.body.style.overflow='hidden';
+  try{history.pushState({vw:1},'')}catch(e){}
+}
+function vwClose(){
+  const box=$('vw');if(!box||box.hidden)return;
+  box.hidden=true;VW.open=false;$('vwStage').innerHTML='';VW.img=null;
+  document.body.style.overflow='';
+  if(history.state&&history.state.vw){try{history.back()}catch(e){}}
+}
+$('vwX').onclick=vwClose;
+$('vwIn').onclick=()=>{const r=$('vwStage').getBoundingClientRect();vwZoomAt(VW.s*1.4,r.left+r.width/2,r.top+r.height/2)};
+$('vwOut').onclick=()=>{const r=$('vwStage').getBoundingClientRect();vwZoomAt(VW.s/1.4,r.left+r.width/2,r.top+r.height/2)};
+$('vwFit').onclick=vwFit;
+$('vwTab').onclick=()=>{if(VW.src){try{window.open(VW.src,'_blank')}catch(e){}}};
+window.addEventListener('popstate',()=>{if(VW.open)vwClose()});
+(function(){
+  const stage=$('vwStage');
+  stage.addEventListener('pointerdown',e=>{
+    if(!VW.img)return;if(e.pointerType==='mouse'&&e.button!==0)return;
+    VW.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const a=[...VW.pts.values()];
+    if(a.length===1){VW.drag={x:e.clientX,y:e.clientY,tx:VW.tx,ty:VW.ty,moved:0};VW.pinched=false}
+    else if(a.length===2){VW.pinch={d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,s:VW.s};VW.drag=null;VW.pinched=true}
+  });
+  stage.addEventListener('pointermove',e=>{
+    if(!VW.img||!VW.pts.has(e.pointerId))return;
+    VW.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const a=[...VW.pts.values()];
+    if(a.length>=2&&VW.pinch){
+      const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+      vwZoomAt(VW.pinch.s*(d/VW.pinch.d),(a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2);
+    }else if(VW.drag){
+      const dx=e.clientX-VW.drag.x,dy=e.clientY-VW.drag.y;
+      VW.drag.moved=Math.max(VW.drag.moved,Math.abs(dx)+Math.abs(dy));
+      if(VW.s>1){VW.tx=VW.drag.tx+dx;VW.ty=VW.drag.ty+dy;vwClamp();vwApply()}
+    }
+  });
+  const up=e=>{
+    if(!VW.pts.has(e.pointerId))return;
+    VW.pts.delete(e.pointerId);
+    const tap=!!(VW.drag&&VW.drag.moved<12&&!VW.pinched);
+    if(VW.pts.size<2)VW.pinch=null;
+    if(VW.pts.size===0)VW.drag=null;
+    if(tap&&e.type==='pointerup'){
+      const now=Date.now();
+      if(now-VW.lastTap<320&&VW.lastPt&&Math.hypot(e.clientX-VW.lastPt.x,e.clientY-VW.lastPt.y)<45){
+        if(VW.s>1.05)vwFit();else vwZoomAt(2.5,e.clientX,e.clientY);
+        VW.lastTap=0;VW.lastPt=null;
+      }else{VW.lastTap=now;VW.lastPt={x:e.clientX,y:e.clientY}}
+    }
+  };
+  stage.addEventListener('pointerup',up);
+  stage.addEventListener('pointercancel',up);
+  stage.addEventListener('wheel',e=>{if(!VW.img)return;e.preventDefault();vwZoomAt(VW.s*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY)},{passive:false});
+})();
 
 openDB().then(async()=>{await licInit();P=await getMeta('profile');if(!P)showSetup();else{applyProfile();showLock()}});
 let _ip=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();_ip=e;$('instWrap').classList.remove('hidden')});
