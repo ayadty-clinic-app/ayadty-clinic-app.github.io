@@ -67,6 +67,7 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
 .vw-stage{flex:1 1 auto;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;background:#101614}
 .vw-stage img{max-width:100%;max-height:100%;transform-origin:center center;will-change:transform;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;touch-action:none}
 .vw-stage iframe{width:100%;height:100%;border:0;background:#fff}
+.vw-foot{flex:0 0 auto;background:#0a6a5d;color:#dff3ef;font-size:13px;line-height:1.5;padding:6px 10px;text-align:center}
 </style>
 </head>
 <body>
@@ -219,9 +220,10 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
     <button id="vwIn" aria-label="تكبير">+</button>
     <button id="vwOut" aria-label="تصغير">&minus;</button>
     <button id="vwFit">ملء</button>
-    <button id="vwTab" class="hidden">فتح في تاب</button>
+    <button id="vwTab" class="hidden">فتح في تاب جديد</button>
   </div>
   <div class="vw-stage" id="vwStage"></div>
+  <div class="vw-foot" id="vwFoot" hidden>لو الملف مش ظاهر هنا، اضغط «فتح في تاب جديد» فوق.</div>
 </div>
 
 <script>
@@ -668,6 +670,7 @@ function vwOpen(src,type,name){
   $('vwName').textContent=name||'';
   ['vwIn','vwOut','vwFit'].forEach(id=>$(id).classList.toggle('hidden',pdf));
   $('vwTab').classList.toggle('hidden',!pdf);
+  $('vwFoot').hidden=!pdf;
   box.hidden=false;VW.open=true;document.body.style.overflow='hidden';
   try{history.pushState({vw:1},'')}catch(e){}
 }
