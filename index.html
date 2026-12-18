@@ -10,6 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b7a6b">
+<meta name="app-version" content="2.1.0">
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f1f6f5;color:#1b2b2a;font-size:18px}
@@ -68,6 +69,23 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
 .vw-stage img{max-width:100%;max-height:100%;transform-origin:center center;will-change:transform;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;touch-action:none}
 .vw-stage iframe{width:100%;height:100%;border:0;background:#fff}
 .vw-foot{flex:0 0 auto;background:#0a6a5d;color:#dff3ef;font-size:13px;line-height:1.5;padding:6px 10px;text-align:center}
+/* ---------- v2.1 ---------- */
+.hbtns{display:flex;gap:8px}
+.rcard{border:1px solid #e3ecea;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fbfdfc}
+.rcard .r2{display:flex;gap:10px;margin-top:6px}
+.rcard .r2>div{flex:1;min-width:0}
+.rcard .r2 input{width:100%;padding:10px}
+.link{background:none;color:#b3362b;padding:6px 8px;font-size:16px;border:0}
+.pbar{position:fixed;inset-inline:0;bottom:0;z-index:9000;display:flex;gap:8px;padding:10px 12px;background:#fff;border-top:1px solid #dfeae8;box-shadow:0 -2px 10px #0001}
+.pbar.hidden{display:none}
+.pbar button{flex:1}
+#file{padding-bottom:88px}
+.fpick{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fpick .fname{font-size:14px;color:#5d7471}
+.dwrap{display:inline-flex;flex-direction:column;gap:2px;min-width:0}
+.dcap{font-size:13px;color:#5d7471;text-align:center}
+.warn2{color:#b3362b;font-weight:700}
+.empty{margin:8px 0;color:#5d7471;font-size:15px}
 </style>
 </head>
 <body>
@@ -80,6 +98,8 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
   <label>الرقم السري (4 أرقام على الأقل)</label><input id="sPin" type="password" inputmode="numeric" autocomplete="off">
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sDemo" style="width:auto"> ابدأ ببيانات تجريبية للتجربة</label>
   <p><button id="sGo" style="width:100%">ابدأ</button></p>
+  <p><button class="sec" id="sRestore" style="width:100%">استرجاع نسخة احتياطية</button><input type="file" id="sRestoreFile" accept=".json" class="hidden"></p>
+  <p class="muted" id="sResMsg"></p>
   <p class="muted" id="sErr" style="color:#b3362b"></p>
   <p class="muted">كل البيانات تُحفظ على هذا الجهاز وفي هذا المتصفح فقط، ولا تُرسل لأي مكان. اعمل نسخة احتياطية بانتظام.</p>
 </div>
@@ -97,7 +117,7 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
 <div id="app" class="hidden">
 <header>
   <div class="brand"><img class="phImg" id="hImg" alt=""><h1 id="hTitle"></h1></div>
-  <button class="sec" id="lockBtn">قفل</button>
+  <div class="hbtns"><button class="sec" id="cfgBtn2" aria-label="الإعدادات والقوالب" style="padding:10px 12px">&#9881;</button><button class="sec" id="lockBtn">قفل</button></div>
 </header>
 <main>
   <div id="licBn" class="banner hidden"></div>
@@ -131,6 +151,7 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
   </div>
 
   <div id="file" class="hidden">
+    <div class="pbar hidden" id="pbar"><button id="pbarRx">روشتة</button><button id="pbarPrint">طباعة</button></div>
     <p><button class="sec" id="back">← رجوع</button></p>
     <div class="card" id="info"></div>
 
@@ -139,6 +160,7 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
       <label>التشخيص</label><textarea id="fDiag" rows="2"></textarea>
       <label>الأدوية المزمنة</label><textarea id="fMeds" rows="2"></textarea>
       <label>الحساسية</label><textarea id="fAllergy" rows="2"></textarea>
+      <div class="muted" id="fDiagSt"></div>
     </div>
 
     <h2>ملاحظات الكشف</h2>
@@ -228,6 +250,7 @@ svg{width:100%;height:110px;background:#f7fbfa;border-radius:8px}
 
 <script>
 let CLINICS=[],P=null;
+const APP_V='2.1.0';
 const DEFAULT_IMG='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#dfeceb"/><circle cx="50" cy="38" r="16" fill="#0b7a6b"/><path d="M18 88c4-20 20-28 32-28s28 8 32 28z" fill="#0b7a6b"/></svg>');
 const titleStr=()=>P.name+(P.clinic?'، '+P.clinic:'');
 function applyProfile(){CLINICS=P.branches||[];document.title=titleStr();$('hTitle').textContent=titleStr();$('lockTitle').textContent=titleStr();document.querySelectorAll('.phImg').forEach(i=>i.src=P.photo||DEFAULT_IMG)}
@@ -251,6 +274,10 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s).replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase().trim();
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtD=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||''));return m?m[3]+'/'+m[2]+'/'+m[1]:(iso||'')};
+const ptCount=n=>n===0?'لا يوجد مرضى':n===1?'مريض واحد':n===2?'مريضان':n<=10?n+' مرضى':n+' مريض';
+const daysLeft=n=>n===1?'باقي يوم واحد':n===2?'باقي يومان':n<=10?'باقي '+n+' أيام':'باقي '+n+' يوم';
+const DAYFIRST=(()=>{try{const p=new Intl.DateTimeFormat(undefined,{day:'numeric',month:'numeric'}).formatToParts(new Date(2026,0,2));const a=p.filter(x=>x.type==='day'||x.type==='month').map(x=>x.type);return a[0]==='day'}catch(e){return true}})();
 const DAY=864e5;
 const DEF_RANGES={'HbA1c':[4,5.7],'سكر صائم':[70,100],'سكر عشوائي':[70,140],'الضغط الانقباضي':[90,130],'الضغط الانبساطي':[60,85],'كرياتينين':[0.6,1.3],'كوليسترول':[0,200]};
 const DEF_TPL=[{name:'تعليمات عامة',text:'الإكثار من السوائل والراحة، وتجنب الأكل الدسم.'},{name:'متابعة',text:'العودة للمتابعة بعد أسبوعين أو قبل ذلك عند الحاجة.'}];
@@ -315,12 +342,14 @@ function licHtml(st,locked){
   const idTxt=fmtId(IID);
   let h='';
   if(locked)h+='<h2>تفعيل التطبيق</h2><p class="muted">'+(st.why==='expired'?'انتهت مدة الترخيص.':'انتهت فترة التجربة المجانية.')+' بياناتك محفوظة ولم تُحذف، وتظهر بعد التفعيل.</p>';
-  else h+=st.state==='licensed'?'<p><b style="color:#0b7a6b">✔ مُفعّل</b>'+(st.exp?' حتى '+esc(st.exp):' (دائم)')+'</p>':'<p><b>تجربة مجانية:</b> باقي '+st.left+' يوم</p>';
+  else h+=st.state==='licensed'?'<p><b style="color:#0b7a6b">✔ مُفعّل</b>'+(st.exp?' حتى '+esc(st.exp):' (دائم)')+'</p>':'<p><b>تجربة مجانية:</b> '+daysLeft(st.left)+'</p>';
   if(st.state!=='licensed'||!locked){
     h+='<label>رقم هذا الجهاز (ابعته لمن اشتريت منه التطبيق)</label><div class="row"><input readonly class="grow" id="licId" value="'+idTxt+'" style="font-family:monospace;font-size:18px;direction:ltr;text-align:center"><button class="sec" id="licCopy">نسخ</button></div>';
     if(st.state!=='licensed')h+='<label>كود التفعيل</label><textarea id="licCode" rows="3" style="direction:ltr;font-family:monospace" placeholder="الصق الكود هنا"></textarea><p><button id="licGo">تفعيل</button> <span id="licMsg" class="muted"></span></p>';
+    h+='<p class="muted">لو أعدت تثبيت التطبيق أو مسحت بيانات المتصفح، رقم الجهاز بيتغير والكود القديم مش هينفع؛ هتحتاج كود جديد. البيانات بترجع من النسخة الاحتياطية، لكن الترخيص لأ.</p>';
   }
   if(locked)h+='<p class="muted"><a href="#" id="licBk">حفظ نسخة احتياطية من بياناتي</a></p>';
+  h+='<p class="muted" style="margin-top:14px">إصدار التطبيق: '+APP_V+'</p>';
   return h;
 }
 function licWire(root,locked){
@@ -337,7 +366,7 @@ function licWire(root,locked){
 }
 async function renderLicBox(){const el=$('licBox');if(!el)return;const st=await licStatus();el.innerHTML=licHtml(st,false);licWire(el,false)}
 async function refreshLicBanner(){const st=await licStatus(),b=$('licBn');
-  if(st.state==='trial'){b.classList.remove('hidden');b.innerHTML='تجربة مجانية: باقي '+st.left+' يوم. <button id="licOpen" style="margin-top:8px">تفعيل التطبيق</button>';$('licOpen').onclick=()=>{$('app').classList.add('hidden');$('lic').classList.remove('hidden');$('lic').innerHTML=licHtml({state:'trial',left:st.left},false)+'<p><button class="sec" id="licBack">رجوع</button></p>';licWire($('lic'),false);$('licBack').onclick=()=>{$('lic').classList.add('hidden');$('app').classList.remove('hidden')}}}
+  if(st.state==='trial'){b.classList.remove('hidden');b.innerHTML='تجربة مجانية: '+daysLeft(st.left)+'. <button id="licOpen" style="margin-top:8px">تفعيل التطبيق</button>';$('licOpen').onclick=()=>{$('app').classList.add('hidden');$('lic').classList.remove('hidden');$('lic').innerHTML=licHtml({state:'trial',left:st.left},false)+'<p><button class="sec" id="licBack">رجوع</button></p>';licWire($('lic'),false);$('licBack').onclick=()=>{$('lic').classList.add('hidden');$('app').classList.remove('hidden')}}}
   else b.classList.add('hidden')}
 async function licGate(){const st=await licStatus();LIC_STATE=st;
   if(st.state==='locked'){$('app').classList.add('hidden');$('lock').classList.add('hidden');$('setup').classList.add('hidden');$('lic').classList.remove('hidden');$('lic').innerHTML=licHtml(st,true);licWire($('lic'),true);return false}
@@ -402,7 +431,7 @@ function buildChips(){
   document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{clinic=b.dataset.c;buildChips();renderHome()});
   $('nClinic').innerHTML=CLINICS.map(c=>`<option ${c===clinic?'selected':''}>${c}</option>`).join('');
 }
-function showHome(){$('file').classList.add('hidden');$('home').classList.remove('hidden');buildChips();setView(view)}
+function showHome(){$('file').classList.add('hidden');$('pbar').classList.add('hidden');$('home').classList.remove('hidden');buildChips();setView(view)}
 function setView(v){view=v;$('vSearch').classList.toggle('hidden',v!=='search');$('vToday').classList.toggle('hidden',v!=='today');$('vStats').classList.toggle('hidden',v!=='stats');
   $('tabSearch').className=v==='search'?'':'sec';$('tabToday').className=v==='today'?'':'sec';$('tabStats').className=v==='stats'?'':'sec';renderHome()}
 $('tabSearch').onclick=()=>setView('search');$('tabToday').onclick=()=>setView('today');$('tabStats').onclick=()=>setView('stats');
@@ -413,8 +442,8 @@ async function renderHome(){
   if(view==='search'){
     const q=norm($('search').value);
     const r=pts.filter(p=>!q||norm(p.name).includes(q)||(p.phone||'').includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
-    $('list').innerHTML=r.map(p=>`<div class="card pt" data-id="${p.id}"><b>${esc(p.name)} ${flagsOf(p).length?'<span class="warn" title="قيمة خارج المعدل">⚠</span>':''}</b><span class="muted">${esc(p.clinic||'')} ${p.age?'· '+esc(p.age)+' سنة':''} ${p.follow?'· متابعة '+esc(p.follow):''}</span></div>`).join('')||'<p class="muted">مفيش نتائج</p>';
-    $('count').textContent=r.length+' مريض';
+    $('list').innerHTML=r.map(p=>{const fl=flagsOf(p).length;return `<div class="card pt" data-id="${p.id}"><b>${esc(p.name)}${fl?' <span class="warn">⚠</span>':''}</b><span class="muted">${esc(p.clinic||'')} ${p.age?'· '+esc(p.age)+' سنة':''} ${p.follow?'· متابعة '+fmtD(p.follow):''}${fl?' · <span class="warn2">قيمة خارج المعدل</span>':''}</span></div>`}).join('')||'<p class="muted">مفيش نتائج</p>';
+    $('count').textContent=ptCount(r.length);
     document.querySelectorAll('.pt').forEach(e=>e.onclick=()=>openFile(+e.dataset.id));
   }else if(view==='stats'){
     const ym=t.slice(0,7);let vis=0;pts.forEach(p=>(p.visits||[]).forEach(v=>{if(v.date.startsWith(ym))vis++}));
@@ -432,7 +461,7 @@ async function renderHome(){
     $('remSave').onclick=async()=>{remTpl=$('remTxt').value.trim()||DEF_REM;await setMeta('remTpl',remTpl);$('remMsg').textContent='تم الحفظ';renderHome()};
     $('remReset').onclick=async()=>{remTpl=DEF_REM;await setMeta('remTpl',remTpl);renderHome()};
     $('todayList').innerHTML=rem.map(p=>`<div class="card"><div class="row"><input type="checkbox" class="rk" data-id="${p.id}" ${okp(p)&&!sentToday(p)?'checked':''} ${okp(p)?'':'disabled'} style="width:22px;height:22px"><b class="grow pt2" data-id="${p.id}" style="cursor:pointer">${esc(p.name)}</b>${waBtn(p,'ذكّره 💬')}</div>
-      <div class="muted ${p.follow<t?'late':''}">${p.follow<t?'متأخر · ':p.follow===t?'اليوم · ':'بكرة · '}${esc(p.follow)} · ${esc(p.clinic||'')} · ${esc(p.phone||'')}${sentToday(p)?' · <b>تم الإرسال ✓</b>':''}</div></div>`).join('')||'<p class="muted">لا توجد متابعات اليوم أو بكرة</p>';
+      <div class="muted ${p.follow<t?'late':''}">${p.follow<t?'متأخر · ':p.follow===t?'اليوم · ':'بكرة · '}${fmtD(p.follow)} · ${esc(p.clinic||'')} · ${esc(p.phone||'')}${sentToday(p)?' · <b>تم الإرسال ✓</b>':''}</div></div>`).join('')||'<p class="muted">لا توجد متابعات اليوم أو بكرة</p>';
     document.querySelectorAll('#todayList a.wa').forEach((a,i)=>a.onclick=()=>{const id=+a.closest('.card').querySelector('.rk,.pt2').dataset.id;remSent[id]=t;setMeta('remSent',remSent)});
     let queue=[];
     $('remAll').onclick=()=>{
@@ -455,11 +484,17 @@ $('saveNew').onclick=async()=>{
 // ---------- patient file ----------
 let cur=null;
 const save=()=>put('patients',cur);
+let _sv=false,_again=false,_stT=null;
+async function saveSoon(){if(_sv){_again=true;return}_sv=true;try{await save();setSaved('تم الحفظ \u2713')}catch(e){}_sv=false;if(_again){_again=false;saveSoon()}}
+function setSaved(t){const el=$('fDiagSt');if(!el)return;el.textContent=t;el.style.color=t?'#1c7a3c':'#5d7471';clearTimeout(_stT);if(t)_stT=setTimeout(()=>{if(el.textContent===t)el.textContent=''},2000)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&cur)saveSoon()});
+window.addEventListener('pagehide',()=>{if(cur)save()});
 async function openFile(id){
   cur=await req(tx('patients').get(id));cur.visits=cur.visits||[];cur.vals=cur.vals||[];cur.rads=cur.rads||[];
-  $('home').classList.add('hidden');$('file').classList.remove('hidden');window.scrollTo(0,0);
+  $('home').classList.add('hidden');$('file').classList.remove('hidden');$('pbar').classList.remove('hidden');window.scrollTo(0,0);
   renderInfo();
-  for(const [el,k] of [['fDiag','diag'],['fMeds','meds'],['fAllergy','allergy']]){$(el).value=cur[k]||'';$(el).onchange=()=>{cur[k]=$(el).value;save()}}
+  for(const [el,k] of [['fDiag','diag'],['fMeds','meds'],['fAllergy','allergy']]){const e2=$(el);e2.value=cur[k]||'';const push=()=>{cur[k]=e2.value;saveSoon()};e2.oninput=push;e2.onchange=push}
+  setSaved('')
   $('rDate').valueAsDate=new Date();$('dRx').valueAsDate=new Date();$('dLab').valueAsDate=new Date();$('vDate').valueAsDate=new Date();$('tDate').valueAsDate=new Date();
   fillTpl();$('prText').value=cur.meds||'';$('sumBox').classList.add('hidden');
   renderFiles();renderVisits();renderCharts();renderRads();
@@ -472,7 +507,7 @@ function renderInfo(){
    <div class="row" id="fsug"></div>
    <p class="row"><button id="sumBtn">ملخص المريض</button>${waBtn(cur,'واتساب: تذكير بالمتابعة 💬')}<button class="del" id="delPt">حذف المريض</button></p>`;
   const base=cur.visit||todayStr(),fl=flagsOf(cur),sg=addDays(base,fl.length?14:30);
-  $('fsug').innerHTML=`<span class="muted">مقترح${fl.length?' (توجد قيم خارج المعدل)':''}:</span><button class="sec" data-d="${sg}">${sg}</button>`+[[7,'أسبوع'],[14,'أسبوعين'],[30,'شهر'],[90,'3 شهور']].map(([n,l])=>`<button class="sec" data-d="${addDays(base,n)}">+${l}</button>`).join('');
+  $('fsug').innerHTML=`<span class="muted">مقترح${fl.length?' (توجد قيم خارج المعدل)':''}:</span><button class="sec" data-d="${sg}">${fmtD(sg)}</button>`+[[7,'أسبوع'],[14,'أسبوعين'],[30,'شهر'],[90,'3 شهور']].map(([n,l])=>`<button class="sec" data-d="${addDays(base,n)}">+${l}</button>`).join('');
   document.querySelectorAll('#fsug button').forEach(b=>b.onclick=()=>{cur.follow=b.dataset.d;save();renderInfo()});
   $('sumBtn').onclick=showSummary;
   if($('fClinic'))$('fClinic').onchange=()=>{cur.clinic=$('fClinic').value;save();renderInfo()};
@@ -485,9 +520,9 @@ async function renderFiles(){
   const fs=(await filesOf(cur.id)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   for(const [kind,el] of [['rx','listRx'],['lab','listLab']]){
     const items=fs.filter(f=>f.kind===kind);
-    $(el).innerHTML=items.map(f=>`<div class="card" data-f="${f.id}"><div class="row"><b class="grow">${esc(f.date||'')} <span class="badge">${esc(f.name)}</span></b>
+    $(el).innerHTML=items.map(f=>`<div class="card" data-f="${f.id}"><div class="row"><b class="grow">${esc(fmtD(f.date))} <span class="badge">${esc(f.name)}</span></b>
       <button class="sec" data-a="view">عرض</button><button class="sec" data-a="dl">تحميل</button><button class="del" data-a="rm">حذف</button></div>
-      <div class="muted">${esc(f.note||'')}</div><div class="pv"></div></div>`).join('')||'<p class="muted">لا يوجد</p>';
+      <div class="muted">${esc(f.note||'')}</div><div class="pv"></div></div>`).join('')||'<p class="empty">'+(kind==='rx'?'لا توجد روشتات مرفوعة بعد':'لا توجد تحاليل مرفوعة بعد')+'</p>';
   }
   document.querySelectorAll('[data-f]').forEach(card=>{
     const id=+card.dataset.f;
@@ -512,7 +547,7 @@ $('lockBtn').onclick=showLock;
 // dated visit notes
 function renderVisits(){
   const v=[...cur.visits].map((x,i)=>({...x,i})).sort((a,b)=>b.date.localeCompare(a.date));
-  $('visitList').innerHTML=v.map(x=>`<div class="card"><div class="row"><b class="grow">${esc(x.date)}</b><button class="del" data-i="${x.i}">حذف</button></div><div>${esc(x.text)}</div></div>`).join('')||'<p class="muted">لا يوجد</p>';
+  $('visitList').innerHTML=v.map(x=>`<div class="card"><div class="row"><b class="grow">${esc(fmtD(x.date))}</b><button class="del" data-i="${x.i}">حذف</button></div><div>${esc(x.text)}</div></div>`).join('')||'<p class="empty">لا توجد ملاحظات كشف بعد</p>';
   document.querySelectorAll('#visitList button').forEach(b=>b.onclick=()=>{if(confirm('حذف؟')){cur.visits.splice(+b.dataset.i,1);save();renderVisits()}});
 }
 $('vAdd').onclick=()=>{const t=$('vText').value.trim();if(!t)return;cur.visits.push({date:$('vDate').value||todayStr(),text:t});$('vText').value='';save();renderVisits()};
@@ -521,7 +556,7 @@ $('vAdd').onclick=()=>{const t=$('vText').value.trim();if(!t)return;cur.visits.p
 function resizeImg(file,max=1000){return new Promise(res=>{if(!file)return res('');const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.72))};im.onerror=()=>res('');im.src=r.result};r.onerror=()=>res('');r.readAsDataURL(file)})}
 function renderRads(){
   const v=[...cur.rads].map((x,i)=>({...x,i})).sort((a,b)=>b.date.localeCompare(a.date));
-  $('radList').innerHTML=v.map(x=>`<div class="card"><div class="row"><b class="grow">${esc(x.date)} <span class="badge">${esc(x.type)}</span></b><button class="del" data-i="${x.i}">حذف</button></div><div style="white-space:pre-wrap">${esc(x.text||'')}</div>${x.img?`<img class="thumb" src="${x.img}" data-big="1" style="cursor:zoom-in">`:''}</div>`).join('')||'<p class="muted">لا يوجد</p>';
+  $('radList').innerHTML=v.map(x=>`<div class="card"><div class="row"><b class="grow">${esc(fmtD(x.date))} <span class="badge">${esc(x.type)}</span></b><button class="del" data-i="${x.i}">حذف</button></div><div style="white-space:pre-wrap">${esc(x.text||'')}</div>${x.img?`<img class="thumb" src="${x.img}" data-big="1" style="cursor:zoom-in">`:''}</div>`).join('')||'<p class="empty">لا توجد أشعة مسجلة بعد</p>';
   document.querySelectorAll('#radList button').forEach(b=>b.onclick=()=>{if(confirm('حذف؟')){cur.rads.splice(+b.dataset.i,1);save();renderRads()}});
   document.querySelectorAll('#radList img[data-big]').forEach(i=>i.onclick=()=>vwOpen(i.src,'image/jpeg','أشعة'));
 }
@@ -537,9 +572,9 @@ function renderCharts(){
     const W=300,H=110,px=i=>pts.length===1?W/2:20+i*(W-40)/(pts.length-1),py=v=>H-22-((v-mn)/rg)*(H-50);
     const line=pts.map((p,i)=>px(i)+','+py(p.v)).join(' ');
     const band=R?`<rect x="0" y="${py(R[1])}" width="${W}" height="${Math.max(2,py(R[0])-py(R[1]))}" fill="#d9f3e1" opacity="0.8"/>`:'';
-    const dots=pts.map((p,i)=>`<circle cx="${px(i)}" cy="${py(p.v)}" r="4" fill="${stOf(name,p.v)?'#b3362b':'#0b7a6b'}"/><text x="${px(i)}" y="${py(p.v)-8}" font-size="11" text-anchor="middle" fill="#1b2b2a">${esc(p.v)}</text><text x="${px(i)}" y="${H-6}" font-size="9" text-anchor="middle" fill="#5d7471">${esc(p.date.slice(5))}</text>`).join('');
+    const dots=pts.map((p,i)=>`<circle cx="${px(i)}" cy="${py(p.v)}" r="4" fill="${stOf(name,p.v)?'#b3362b':'#0b7a6b'}"/><text x="${px(i)}" y="${py(p.v)-8}" font-size="11" text-anchor="middle" fill="#1b2b2a">${esc(p.v)}</text><text x="${px(i)}" y="${H-6}" font-size="9" text-anchor="middle" fill="#5d7471">${esc(fmtD(p.date).slice(0,5))}</text>`).join('');
     return `<div class="card"><div class="row"><b class="grow">${esc(name)}</b><span class="${stOf(name,pts[pts.length-1].v)?'flag':'muted'}">آخر قيمة: ${esc(pts[pts.length-1].v)}${stOf(name,pts[pts.length-1].v)?(stOf(name,pts[pts.length-1].v)>0?' ⚠ أعلى من المعدل':' ⚠ أقل من المعدل'):''}</span>${trendHtml(name,pts)}<button class="del" data-t="${esc(name)}">حذف</button></div>
-      <svg viewBox="0 0 ${W} ${H}" dir="ltr">${band}<polyline points="${line}" fill="none" stroke="#0b7a6b" stroke-width="2"/>${dots}</svg></div>`}).join('')||'<p class="muted">لا يوجد</p>';
+      <svg viewBox="0 0 ${W} ${H}" dir="ltr">${band}<polyline points="${line}" fill="none" stroke="#0b7a6b" stroke-width="2"/>${dots}</svg></div>`}).join('')||'<p class="empty">لا توجد قيم مسجلة بعد</p>';
   document.querySelectorAll('#charts button').forEach(b=>b.onclick=()=>{if(confirm('حذف كل قيم '+b.dataset.t+'؟')){cur.vals=cur.vals.filter(x=>x.test!==b.dataset.t);save();renderCharts()}});
 }
 $('tAdd').onclick=()=>{const n=$('tName').value.trim(),v=parseFloat(String($('tVal').value).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace('٫','.'));
@@ -550,16 +585,49 @@ function summaryText(p){
   const L=[];L.push(p.name+(p.age?' · '+p.age+' سنة':'')+(p.clinic?' · عيادة '+p.clinic:''));
   if(p.diag)L.push('التشخيص: '+p.diag);if(p.meds)L.push('الأدوية المزمنة: '+p.meds);if(p.allergy)L.push('الحساسية: '+p.allergy);
   const by=byTest(p);for(const n in by){const a=by[n],l=a[a.length-1],pr=a.length>1?a[a.length-2]:null,s=stOf(n,l.v);
-    L.push(n+': '+l.v+' ('+l.date+')'+(pr?' ← '+pr.v+(l.v>pr.v?' ▲':l.v<pr.v?' ▼':' =') :'')+(s?(s>0?' ⚠ مرتفع':' ⚠ منخفض'):''))}
-  [...(p.rads||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3).forEach(x=>L.push('أشعة '+x.type+' ('+x.date+')'+(x.text?': '+x.text:'')+(x.img?' [صورة]':'')));
-  const v=[...(p.visits||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,2);v.forEach(x=>L.push('كشف '+x.date+': '+x.text));
-  if(p.follow)L.push('المتابعة: '+p.follow);
+    L.push(n+': '+l.v+' ('+fmtD(l.date)+')'+(pr?' ← '+pr.v+(l.v>pr.v?' ▲':l.v<pr.v?' ▼':' =') :'')+(s?(s>0?' ⚠ مرتفع':' ⚠ منخفض'):''))}
+  [...(p.rads||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3).forEach(x=>L.push('أشعة '+x.type+' ('+fmtD(x.date)+')'+(x.text?': '+x.text:'')+(x.img?' [صورة]':'')));
+  const v=[...(p.visits||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,2);v.forEach(x=>L.push('كشف '+fmtD(x.date)+': '+x.text));
+  if(p.follow)L.push('المتابعة: '+fmtD(p.follow));
   return L.join('\n')}
 function showSummary(){const b=$('sumBox');b.classList.remove('hidden');
   b.innerHTML=`<b>ملخص المريض</b><pre style="white-space:pre-wrap;font-family:inherit;margin:8px 0">${esc(summaryText(cur))}</pre><div class="row"><button id="sumCopy">نسخ</button><button class="sec" id="sumRep">تقرير للطباعة</button><button class="sec" id="sumClose">إغلاق</button></div>`;
   b.scrollIntoView();
   $('sumCopy').onclick=()=>{navigator.clipboard?.writeText(summaryText(cur));$('sumCopy').textContent='تم النسخ'};
   $('sumRep').onclick=()=>doPrint('rep');$('sumClose').onclick=()=>b.classList.add('hidden')}
+
+// ---------- v2.1: file pickers in Arabic + date captions ----------
+function decorateFile(inp){
+  if(inp.dataset.fd)return;
+  if(inp.id==='restoreFile'||inp.id==='sRestoreFile')return;
+  inp.dataset.fd='1';
+  const w=document.createElement('span');w.className='fpick';
+  inp.before(w);w.appendChild(inp);
+  const b=document.createElement('button');b.type='button';b.className='sec';b.textContent='اختر ملف';
+  const n=document.createElement('span');n.className='fname';
+  b.onclick=()=>inp.click();
+  inp.addEventListener('change',()=>{n.textContent=inp.files&&inp.files.length?(inp.files.length>1?inp.files.length+' ملفات':inp.files[0].name):''});
+  w.appendChild(b);w.appendChild(n);
+  inp.style.display='none';
+}
+function decorateDate(inp){
+  if(DAYFIRST)return;
+  let w=inp.parentElement;
+  if(!w||!w.classList.contains('dwrap')){const s=document.createElement('span');s.className='dwrap';inp.before(s);s.appendChild(inp);w=s}
+  let c=w.querySelector('.dcap');
+  if(!c){c=document.createElement('span');c.className='dcap';w.appendChild(c)}
+  const t=inp.value?fmtD(inp.value):'';
+  if(c.textContent!==t)c.textContent=t;
+}
+function decorateAll(){
+  document.querySelectorAll('input[type=file]').forEach(decorateFile);
+  document.querySelectorAll('input[type=date]').forEach(decorateDate);
+}
+document.addEventListener('input',e=>{if(e.target&&e.target.type==='date')decorateDate(e.target)});
+document.addEventListener('change',e=>{if(e.target&&e.target.type==='date')decorateDate(e.target)});
+let _dT=null;
+new MutationObserver(()=>{clearTimeout(_dT);_dT=setTimeout(decorateAll,60)}).observe(document.body,{childList:true,subtree:true});
+setTimeout(decorateAll,300);
 
 // ---------- templates ----------
 function fillTpl(){document.querySelectorAll('.tplSel').forEach(s=>{s.innerHTML='<option value="">قالب...</option>'+templates.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join('')})}
@@ -574,24 +642,26 @@ function chartSvg(name,pts){const R=ranges[name];const vs=pts.map(p=>p.v).concat
   return `<div style="display:inline-block;width:48%;vertical-align:top;margin:4px 1%"><b>${esc(name)}</b><svg viewBox="0 0 ${W} ${H}" dir="ltr" style="width:100%;height:110px;border:1px solid #ccc">${band}<polyline points="${pts.map((p,i)=>px(i)+','+py(p.v)).join(' ')}" fill="none" stroke="#0b7a6b" stroke-width="2"/>${pts.map((p,i)=>`<circle cx="${px(i)}" cy="${py(p.v)}" r="3" fill="#0b7a6b"/><text x="${px(i)}" y="${py(p.v)-6}" font-size="10" text-anchor="middle">${p.v}</text>`).join('')}</svg></div>`}
 function doPrint(type){
   const p=cur,t=todayStr(),by=byTest(p);
-  let h=`<div class="ph"><img src="${P.photo||DEFAULT_IMG}"><div><div style="font-size:22px;font-weight:bold">${esc(P.name)}</div><div>${esc(P.clinic||'')}${p.clinic&&!(P.clinic||'').includes(p.clinic)?' - فرع '+esc(p.clinic):''}</div></div><div style="margin-right:auto;text-align:left">${t}</div></div>
+  let h=`<div class="ph"><img src="${P.photo||DEFAULT_IMG}"><div><div style="font-size:22px;font-weight:bold">${esc(P.name)}</div><div>${esc(P.clinic||'')}${p.clinic&&!(P.clinic||'').includes(p.clinic)?' - فرع '+esc(p.clinic):''}</div></div><div style="margin-right:auto;text-align:left">${fmtD(t)}</div></div>
    <div><b>${esc(p.name)}</b>${p.age?' · '+esc(p.age)+' سنة':''}${p.allergy?' · <span style="color:#b3362b">حساسية: '+esc(p.allergy)+'</span>':''}</div>`;
-  if(type==='rx'){h+=`<h3>Rx</h3><div style="white-space:pre-wrap;min-height:300px;font-size:19px;line-height:1.8">${esc($('prText').value)}</div>`+(p.follow?`<p>موعد المتابعة: <b>${esc(p.follow)}</b></p>`:'')}
+  if(type==='rx'){h+=`<h3>Rx</h3><div style="white-space:pre-wrap;min-height:300px;font-size:19px;line-height:1.8">${esc($('prText').value)}</div>`+(p.follow?`<p>موعد المتابعة: <b>${esc(fmtD(p.follow))}</b></p>`:'')}
   else{
     if(p.diag)h+=`<h3>التشخيص</h3><div>${esc(p.diag)}</div>`;if(p.meds)h+=`<h3>الأدوية المزمنة</h3><div>${esc(p.meds)}</div>`;
     const names=Object.keys(by);
     if(names.length){h+='<h3>النتائج</h3><table><tr><th>التحليل</th><th>آخر قيمة</th><th>السابقة</th><th>المعدل</th></tr>'+names.map(n=>{const a=by[n],l=a[a.length-1],pr=a.length>1?a[a.length-2]:null,s=stOf(n,l.v),r=ranges[n];
-      return `<tr><td>${esc(n)}</td><td${s?' style="color:#b3362b;font-weight:bold"':''}>${l.v} (${l.date})${s?(s>0?' ▲':' ▼'):''}</td><td>${pr?pr.v:'-'}</td><td>${r?r[0]+' - '+r[1]:'-'}</td></tr>`}).join('')+'</table><div>'+names.map(n=>chartSvg(n,by[n])).join('')+'</div>'}
-    const rd=[...(p.rads||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);if(rd.length)h+='<h3>الأشعة</h3>'+rd.map(x=>`<div style="margin:6px 0;page-break-inside:avoid"><b>${esc(x.date)} - ${esc(x.type)}</b>${x.text?': '+esc(x.text):''}${x.img?`<div><img src="${x.img}" style="max-width:48%;max-height:260px;border:1px solid #ccc"></div>`:''}</div>`).join('');
-    const v=[...(p.visits||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);if(v.length)h+='<h3>ملاحظات الكشف</h3>'+v.map(x=>`<div><b>${esc(x.date)}</b>: ${esc(x.text)}</div>`).join('');
-    if(p.follow)h+=`<p>موعد المتابعة: <b>${esc(p.follow)}</b></p>`;
+      return `<tr><td>${esc(n)}</td><td${s?' style="color:#b3362b;font-weight:bold"':''}>${l.v} (${fmtD(l.date)})${s?(s>0?' ▲':' ▼'):''}</td><td>${pr?pr.v:'-'}</td><td>${r?r[0]+' - '+r[1]:'-'}</td></tr>`}).join('')+'</table><div>'+names.map(n=>chartSvg(n,by[n])).join('')+'</div>'}
+    const rd=[...(p.rads||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);if(rd.length)h+='<h3>الأشعة</h3>'+rd.map(x=>`<div style="margin:6px 0;page-break-inside:avoid"><b>${esc(fmtD(x.date))} - ${esc(x.type)}</b>${x.text?': '+esc(x.text):''}${x.img?`<div><img src="${x.img}" style="max-width:48%;max-height:260px;border:1px solid #ccc"></div>`:''}</div>`).join('');
+    const v=[...(p.visits||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);if(v.length)h+='<h3>ملاحظات الكشف</h3>'+v.map(x=>`<div><b>${esc(fmtD(x.date))}</b>: ${esc(x.text)}</div>`).join('');
+    if(p.follow)h+=`<p>موعد المتابعة: <b>${esc(fmtD(p.follow))}</b></p>`;
   }
   $('print').innerHTML=h;window.print()}
 $('prGo').onclick=()=>doPrint($('prType').value);
+$('pbarRx').onclick=()=>{const t=$('prText');if(!t)return;t.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>t.focus(),450)};
+$('pbarPrint').onclick=()=>doPrint($('prType').value);
 $('prType').onchange=()=>{if($('prType').value==='rx'&&!$('prText').value)$('prText').value=cur.meds||''};
 
 // ---------- settings: ranges and templates ----------
-function showCfg(){$('home').classList.add('hidden');$('file').classList.add('hidden');$('cfg').classList.remove('hidden');renderCfg()}
+function showCfg(){$('home').classList.add('hidden');$('file').classList.add('hidden');$('pbar').classList.add('hidden');$('cfg').classList.remove('hidden');renderCfg()}
 function renderProf(){
   $('profBox').innerHTML=`<label>اسم الدكتور</label><input id="pName" value="${esc(P.name)}"><label>اسم العيادة</label><input id="pClinic" value="${esc(P.clinic||'')}"><label>الفروع (افصل بفاصلة)</label><input id="pBr" value="${esc((P.branches||[]).join('، '))}"><label>تغيير الصورة</label><input type="file" id="pPhoto" accept="image/*"><label>رقم سري جديد (اتركه فارغاً لو لا تريد التغيير)</label><input id="pPin" type="password" inputmode="numeric"><p><button id="pSave">حفظ</button> <span class="muted" id="pMsg"></span></p>`;
   $('pSave').onclick=async()=>{const n=$('pName').value.trim();if(!n)return;const np=$('pPin').value;if(np&&np.length<4){$('pMsg').textContent='الرقم السري قصير';return}
@@ -607,8 +677,8 @@ async function renderNotif(){
 function applyNotif(v){if(!(window.Android&&Android.setDaily))return;const [h,m]=v.time.split(':').map(Number);Android.setDaily(!!v.on,h,m)}
 function renderCfg(){
   renderProf();renderNotif();renderLicBox();
-  $('rangeBox').innerHTML=Object.keys(ranges).map(n=>`<div class="row rg" style="margin:6px 0"><b class="grow">${esc(n)}</b><input data-n="${esc(n)}" data-k="0" value="${ranges[n][0]}" inputmode="decimal"><input data-n="${esc(n)}" data-k="1" value="${ranges[n][1]}" inputmode="decimal"><button class="del" data-rm="${esc(n)}">×</button></div>`).join('')+
-   `<div class="row rg"><input class="grow" id="rNew" placeholder="تحليل جديد" style="width:auto"><input id="rMin" placeholder="من" inputmode="decimal"><input id="rMax" placeholder="إلى" inputmode="decimal"><button id="rAdd">إضافة</button></div><p class="muted">القيم الافتراضية معدلات عامة للكبار، عدّلها حسب رأيك.</p>`;
+  $('rangeBox').innerHTML=Object.keys(ranges).map(n=>`<div class="rcard"><div class="row"><b class="grow">${esc(n)}</b><button class="link" data-rm="${esc(n)}">حذف</button></div><div class="r2"><div><label>من</label><input data-n="${esc(n)}" data-k="0" value="${ranges[n][0]}" inputmode="decimal"></div><div><label>إلى</label><input data-n="${esc(n)}" data-k="1" value="${ranges[n][1]}" inputmode="decimal"></div></div></div>`).join('')+
+   `<div class="rcard"><div class="r2" style="margin-top:0"><div style="flex:1.4"><label>تحليل جديد</label><input id="rNew" placeholder="اسم التحليل"></div><div><label>من</label><input id="rMin" inputmode="decimal"></div><div><label>إلى</label><input id="rMax" inputmode="decimal"></div></div><p><button id="rAdd">إضافة</button></p></div><p class="muted">القيم الافتراضية معدلات عامة للكبار، عدّلها حسب رأيك الطبي.</p>`;
   document.querySelectorAll('#rangeBox input[data-n]').forEach(i=>i.onchange=async()=>{const v=parseFloat(i.value);if(isNaN(v))return;ranges[i.dataset.n][+i.dataset.k]=v;await setMeta('ranges',ranges)});
   document.querySelectorAll('#rangeBox [data-rm]').forEach(b=>b.onclick=async()=>{delete ranges[b.dataset.rm];await setMeta('ranges',ranges);renderCfg()});
   $('rAdd').onclick=async()=>{const n=$('rNew').value.trim(),a=parseFloat($('rMin').value),b=parseFloat($('rMax').value);if(!n||isNaN(a)||isNaN(b))return;ranges[n]=[a,b];await setMeta('ranges',ranges);renderCfg()};
@@ -616,6 +686,7 @@ function renderCfg(){
   document.querySelectorAll('#tplBox [data-ti]').forEach(b=>b.onclick=async()=>{templates.splice(+b.dataset.ti,1);await setMeta('templates',templates);fillTpl();renderCfg()});
 }
 $('cfgBtn').onclick=e=>{e.preventDefault();showCfg()};
+$('cfgBtn2').onclick=()=>showCfg();
 $('cfgBack').onclick=()=>{$('cfg').classList.add('hidden');showHome()};
 
 // ---------- backup / restore ----------
@@ -625,7 +696,7 @@ async function checkBackup(){
   $('bk').classList.toggle('hidden',Date.now()-last<7*DAY);
 }
 async function doBackup(){
-  const out={patients:await all('patients'),files:[],ranges,templates,remTpl};
+  const out={v:2,app:APP_V,profile:P,patients:await all('patients'),files:[],ranges,templates,remTpl};
   for(const f of await all('files'))out.files.push({...f,blob:await b64(f.blob)});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));
   a.download='clinic-backup-'+todayStr()+'.json';a.click();
@@ -634,13 +705,27 @@ async function doBackup(){
 $('backupBtn').onclick=e=>{e.preventDefault();doBackup()};
 $('bkNow').onclick=doBackup;
 $('restoreBtn').onclick=e=>{e.preventDefault();$('restoreFile').click()};
+async function importData(d){
+  const map={};
+  for(const p of (d.patients||[])){const old=p.id;delete p.id;map[old]=await put('patients',p)}
+  for(const x of (d.files||[])){x.blob=await (await fetch(x.blob)).blob();x.pid=map[x.pid];delete x.id;await put('files',x)}
+  if(d.ranges){ranges=d.ranges;await setMeta('ranges',ranges)}
+  if(d.templates){templates=d.templates;await setMeta('templates',templates)}
+  if(d.remTpl){remTpl=d.remTpl;await setMeta('remTpl',remTpl)}
+  return (d.patients||[]).length;
+}
 $('restoreFile').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;if(!confirm('الاسترجاع بيضيف البيانات للموجود. متأكد؟'))return;
-  const d=JSON.parse(await f.text());const map={};
-  for(const p of d.patients){const old=p.id;delete p.id;map[old]=await put('patients',p)}
-  for(const x of d.files){x.blob=await (await fetch(x.blob)).blob();x.pid=map[x.pid];delete x.id;await put('files',x)}
-  if(d.ranges){ranges=d.ranges;await setMeta('ranges',ranges)}if(d.templates){templates=d.templates;await setMeta('templates',templates)}if(d.remTpl){remTpl=d.remTpl;await setMeta('remTpl',remTpl)}
-  showHome();
+  try{const d=JSON.parse(await f.text());await importData(d);showHome()}
+  catch(err){alert('الملف مش نسخة احتياطية صالحة')}
+};
+$('sRestore').onclick=()=>$('sRestoreFile').click();
+$('sRestoreFile').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;const m=$('sResMsg');
+  try{const d=JSON.parse(await f.text());const n=await importData(d);
+    if(d.profile){$('sName').value=d.profile.name||'';$('sClinic').value=d.profile.clinic||'';$('sBranches').value=(d.profile.branches||[]).join('، ')}
+    m.style.color='#1c7a3c';m.textContent='تم استرجاع '+ptCount(n)+' من النسخة الاحتياطية. اكتب رقم سري واضغط ابدأ.'}
+  catch(err){m.style.color='#b3362b';m.textContent='الملف مش نسخة احتياطية صالحة'}
 };
 
 // ---------- full-screen viewer with zoom (روشتة / تحاليل / أشعة) ----------
